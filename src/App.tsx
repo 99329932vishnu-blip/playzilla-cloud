@@ -266,8 +266,8 @@ export default function App() {
 
         {route.page === 'about' && <AboutPage onNavigate={navigate} />}
         {route.page === 'contact' && <ContactPage />}
-        {route.page === 'privacy' && <PrivacyPage />}
-        {route.page === 'terms' && <TermsPage />}
+        {route.page === 'privacy' && <PrivacyPage onNavigate={navigate} />}
+        {route.page === 'terms' && <TermsPage onNavigate={navigate} />}
       </main>
 
       <Footer onNavigate={navigate} />

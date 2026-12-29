@@ -52,9 +52,9 @@ function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null): SeoMe
       };
     case 'about':
       return {
-        title: 'About – PLAYZILLA',
+        title: 'About Us – PLAYZILLA',
         description:
-          'Learn how PLAYZILLA delivers fast, lightweight Three.js 3D and HTML5 browser games for desktop and mobile devices.',
+          'Learn about PLAYZILLA, a free online browser gaming portal featuring lightweight Three.js 3D and HTML5 Canvas games for desktop and mobile.',
         robots: 'index, follow',
       };
     case 'contact':
@@ -66,13 +66,15 @@ function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null): SeoMe
     case 'privacy':
       return {
         title: 'Privacy Policy – PLAYZILLA',
-        description: 'Read how PLAYZILLA uses local browser storage for high scores, saved games, and preferences.',
+        description:
+          'Read how PLAYZILLA handles local browser storage, cookies, analytics, advertising, and third-party services.',
         robots: 'index, follow',
       };
     case 'terms':
       return {
-        title: 'Terms of Service – PLAYZILLA',
-        description: 'Read the terms of service for playing and managing games on PLAYZILLA.',
+        title: 'Terms and Conditions – PLAYZILLA',
+        description:
+          'Read the Terms and Conditions for using PLAYZILLA, playing browser games, and managing custom game links.',
         robots: 'index, follow',
       };
   }

@@ -99,7 +99,7 @@ export default function Footer({ onNavigate }: FooterProps) {
                   onClick={() => onNavigate({ page: 'terms' })}
                   className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
                 >
-                  Terms of Service
+                  Terms and Conditions
                 </button>
               </li>
             </ul>
