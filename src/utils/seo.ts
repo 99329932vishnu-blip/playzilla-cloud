@@ -54,13 +54,14 @@ function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null): SeoMe
       return {
         title: 'About Us – PLAYZILLA',
         description:
-          'Learn about PLAYZILLA, a free online browser gaming portal featuring lightweight Three.js 3D and HTML5 Canvas games for desktop and mobile.',
+          'Learn about PLAYZILLA, an independent browser gaming project created by Vaghela Vishnu to make online games simple, accessible, and enjoyable.',
         robots: 'index, follow',
       };
     case 'contact':
       return {
-        title: 'Contact – PLAYZILLA',
-        description: 'Send game suggestions, bug reports, or feedback to the PLAYZILLA team.',
+        title: 'Contact Us – PLAYZILLA',
+        description:
+          'Get in touch with Vaghela Vishnu for game suggestions, bug reports, performance issues, HTML5 game submissions, or feedback about PLAYZILLA.',
         robots: 'index, follow',
       };
     case 'privacy':
@@ -75,6 +76,34 @@ function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null): SeoMe
         title: 'Terms and Conditions – PLAYZILLA',
         description:
           'Read the Terms and Conditions for using PLAYZILLA, playing browser games, and managing custom game links.',
+        robots: 'index, follow',
+      };
+    case 'copyright':
+      return {
+        title: 'Copyright Policy – PLAYZILLA',
+        description:
+          'Learn how PLAYZILLA protects its original branding, logo, design, and content while respecting third-party copyright ownership.',
+        robots: 'index, follow',
+      };
+    case 'disclaimer':
+      return {
+        title: 'Disclaimer – PLAYZILLA',
+        description:
+          'Read PLAYZILLA’s disclaimer regarding independent platform status, third-party games, availability, compatibility, and gameplay limitations.',
+        robots: 'index, follow',
+      };
+    case 'dmca':
+      return {
+        title: 'Copyright Infringement & DMCA Policy – PLAYZILLA',
+        description:
+          'Find out how copyright owners can report potentially infringing content on PLAYZILLA by contacting Vaghela Vishnu.',
+        robots: 'index, follow',
+      };
+    case 'third-party':
+      return {
+        title: 'Third-Party Content Policy – PLAYZILLA',
+        description:
+          'Read how PLAYZILLA handles third-party games, external services, separate licenses, attribution, and developer credits.',
         robots: 'index, follow',
       };
   }

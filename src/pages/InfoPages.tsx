@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Mail, Send } from 'lucide-react';
+import { Info, Mail, Send, User } from 'lucide-react';
 import type { AppRoute } from '../types/game';
-import { loadContactMessages, saveContactMessage } from '../utils/storage';
 
 interface InfoPageProps {
   onNavigate: (next: AppRoute) => void;
@@ -11,77 +10,82 @@ export function AboutPage({ onNavigate }: InfoPageProps) {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
-        About Us
+        About PLAYZILLA
       </h1>
-      <p className="mt-4 max-w-[68ch] text-base leading-relaxed text-[#CBD5E1]">
-        PLAYZILLA is a free online browser gaming portal built for instant, lightweight play on desktop and mobile devices. Every game launches right in your browser with no downloads, no account sign-ups, and no paid subscriptions.
+      <p className="mt-4 font-display text-xl font-semibold text-[#4ADE80]">
+        Welcome to PLAYZILLA – Your World of Browser Gaming!
       </p>
-
-      <section className="mt-10 grid grid-cols-1 gap-8 border-t border-white/10 pt-10 sm:grid-cols-2">
-        <div>
-          <h2 className="font-display text-xl font-bold text-[#4ADE80]">Performance First</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-            Game bundles and 3D scenes are lazy-loaded only when you open a game page. Built-in titles use lightweight HTML5 Canvas and procedural Three.js WebGL graphics to reduce bandwidth usage and run smoothly on everyday laptops and phones.
-          </p>
-        </div>
-        <div>
-          <h2 className="font-display text-xl font-bold text-[#38BDF8]">Built for Players</h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-            Every game shares a unified player layout with fullscreen mode, audio mute controls, loading screens, error handling, and automatic local high-score tracking saved directly in your browser.
-          </p>
-        </div>
-      </section>
+      <div className="mt-4 max-w-[68ch] space-y-3 text-base leading-relaxed text-[#CBD5E1]">
+        <p>
+          PLAYZILLA was created with a simple idea: gaming should be easy to access, enjoyable, and available to everyone.
+        </p>
+        <p>
+          The goal is to build a place where people can discover and enjoy fun browser games directly from their devices without complicated installations or unnecessary steps.
+        </p>
+      </div>
 
       <section className="mt-10 border-t border-white/10 pt-10">
-        <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">Games &amp; Categories</h2>
-        <p className="mt-3 max-w-[68ch] text-sm leading-relaxed text-[#CBD5E1]">
-          Our catalog spans five categories—3D, Racing, Adventure, Puzzle, and Arcade—with built-in originals designed for quick sessions and replayability:
+        <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">What We Focus On</h2>
+        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-[#94A3B8]">
+          PLAYZILLA is being developed with a focus on:
         </p>
-        <ul className="mt-5 grid grid-cols-1 gap-4 text-sm text-[#CBD5E1] sm:grid-cols-2">
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Neon Drift 3D</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Procedural Three.js 3D endless hover-runner with lane dodging and energy pickups.
-            </p>
+        <ul className="mt-4 max-w-[68ch] space-y-2.5 text-sm leading-relaxed text-[#CBD5E1]">
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]" aria-hidden="true" />
+            <span>Simple and enjoyable browser gaming.</span>
           </li>
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Turbo Apex</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Top-down HTML5 Canvas highway racer featuring nitro boost and escalating traffic speeds.
-            </p>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+            <span>Easy access across desktop, tablet, and mobile devices.</span>
           </li>
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Cyber Maze</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Grid-based adventure game where you collect data cores and reach the exit portal.
-            </p>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FACC15]" aria-hidden="true" />
+            <span>A growing collection of different game genres.</span>
           </li>
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Hexa Flip</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Strategic color-flipping logic puzzle with undo, stage progression, and move tracking.
-            </p>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]" aria-hidden="true" />
+            <span>A clean, user-friendly gaming experience.</span>
           </li>
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Star Breaker</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Classic arcade brick breaker with combo multipliers, lives, and keyboard or pointer control.
-            </p>
-          </li>
-          <li className="rounded-xl border border-white/10 bg-[#10151F] p-4">
-            <span className="font-display text-base font-bold text-[#F8FAFC]">Pulse Jump</span>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
-              Precision timing platform jumper with charge-based leaps and procedural gaps.
-            </p>
+          <li className="flex items-start gap-2.5">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+            <span>Continuous improvements based on player feedback.</span>
           </li>
         </ul>
       </section>
 
-      <section className="mt-10 border-t border-white/10 pt-10 space-y-3">
-        <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">Our Approach</h2>
-        <p className="max-w-[68ch] text-sm leading-relaxed text-[#CBD5E1]">
-          PLAYZILLA is focused on straightforward browser entertainment. We keep game progress local to your browser via <code className="font-mono text-xs text-[#38BDF8]">localStorage</code>, avoid unnecessary account walls, and do not currently run third-party advertising networks or analytics trackers. Players and organizers can also use Game Studio to organize or test custom HTML5 game links locally in their own browser.
-        </p>
+      <section className="mt-10 grid grid-cols-1 gap-8 border-t border-white/10 pt-10 md:grid-cols-3">
+        <div className="space-y-3 md:col-span-2">
+          <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">
+            A Personal Project with a Vision
+          </h2>
+          <p className="max-w-[65ch] text-sm leading-relaxed text-[#CBD5E1]">
+            PLAYZILLA is an independent gaming project created by Vaghela Vishnu.
+          </p>
+          <p className="max-w-[65ch] text-sm leading-relaxed text-[#CBD5E1]">
+            The vision is to gradually grow PLAYZILLA into a reliable and enjoyable online gaming destination where players can discover new games, enjoy their free time, and return for more fun.
+          </p>
+          <p className="max-w-[65ch] text-sm leading-relaxed text-[#94A3B8]">
+            This project is being built step by step with a focus on quality, creativity, and continuous improvement.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+            <User className="h-4 w-4" aria-hidden="true" />
+            <span>Founder &amp; Creator</span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-bold text-[#F8FAFC]">Vaghela Vishnu</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#94A3B8]">
+            Independent creator building PLAYZILLA one update at a time.
+          </p>
+          <a
+            href="mailto:vaghelavishnu0124@gmail.com"
+            className="mt-4 inline-flex items-center gap-2 break-all text-xs font-medium text-[#4ADE80] hover:text-[#86EFAC] transition-colors"
+          >
+            <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>vaghelavishnu0124@gmail.com</span>
+          </a>
+        </div>
       </section>
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-white/10 pt-8">
@@ -123,129 +127,191 @@ export function ContactPage() {
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState('Game Suggestion');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [recentCount, setRecentCount] = useState(() => loadContactMessages().length);
+  const [notConnectedNotice, setNotConnectedNotice] = useState(false);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
-    saveContactMessage({
-      name: name.trim(),
-      email: email.trim(),
-      topic,
-      message: message.trim(),
-    });
-    setSubmitted(true);
-    setRecentCount((c) => c + 1);
-    setName('');
-    setEmail('');
-    setMessage('');
+    setNotConnectedNotice(true);
   };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <h1 className="font-display text-4xl font-bold text-[#F8FAFC]">Contact PLAYZILLA</h1>
-      <p className="mt-3 text-base text-[#94A3B8]">
-        Submit a game idea, report a bug, or share feedback about performance on your device.
+      <h1 className="font-display text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+        Contact PLAYZILLA
+      </h1>
+      <p className="mt-4 font-display text-xl font-semibold text-[#38BDF8]">
+        We&apos;d Love to Hear From You!
+      </p>
+      <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-[#CBD5E1]">
+        Your feedback helps PLAYZILLA improve.
       </p>
 
-      <div className="mt-6 flex items-center gap-2 text-sm text-[#38BDF8]">
-        <Mail className="h-4 w-4" aria-hidden="true" />
-        <span>hello@playzilla.games</span>
+      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+          <h2 className="font-display text-base font-bold text-[#F8FAFC]">Contact us for:</h2>
+          <ul className="mt-3 space-y-2 text-sm text-[#CBD5E1]">
+            <li className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]" aria-hidden="true" />
+              <span>Game suggestions.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+              <span>Bug reports.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FACC15]" aria-hidden="true" />
+              <span>Website performance issues.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]" aria-hidden="true" />
+              <span>HTML5 game submissions.</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+              <span>General feedback and questions.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#10151F] p-5">
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                Founder &amp; Creator
+              </p>
+              <p className="mt-1 flex items-center gap-2 font-display text-lg font-bold text-[#F8FAFC]">
+                <User className="h-4 w-4 text-[#4ADE80]" aria-hidden="true" />
+                <span>Vaghela Vishnu</span>
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                Email
+              </p>
+              <a
+                href="mailto:vaghelavishnu0124@gmail.com"
+                className="mt-1 inline-flex items-center gap-2 break-all text-sm font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>vaghelavishnu0124@gmail.com</span>
+              </a>
+            </div>
+          </div>
+          <p className="mt-5 text-xs leading-relaxed text-[#94A3B8]">
+            Clicking the email address opens your default email app directly.
+          </p>
+        </div>
       </div>
 
-      {submitted ? (
-        <div className="mt-8 rounded-xl border border-[#22C55E]/40 bg-[#10151F] p-8 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#22C55E]" aria-hidden="true" />
-          <h2 className="mt-3 font-display text-2xl font-bold text-[#F8FAFC]">Message Recorded</h2>
-          <p className="mt-2 text-sm text-[#94A3B8]">
-            Thanks for reaching out. Your message has been saved locally ({recentCount} total sent in this browser).
-          </p>
-          <button
-            type="button"
-            onClick={() => setSubmitted(false)}
-            className="mt-5 rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] cursor-pointer"
+      <div
+        role="note"
+        className="mt-8 flex items-start gap-3 rounded-xl border border-[#FACC15]/30 bg-[#10151F] p-4 text-sm leading-relaxed text-[#CBD5E1]"
+      >
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" aria-hidden="true" />
+        <p>
+          This contact form is not currently connected to a backend or email delivery service, so it cannot send or receive messages yet. To get in touch right now, please email{' '}
+          <a
+            href="mailto:vaghelavishnu0124@gmail.com"
+            className="font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] break-all"
           >
-            Send Another Message
-          </button>
-        </div>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="mt-8 space-y-5 rounded-xl border border-white/10 bg-[#10151F] p-6"
-        >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="c-name" className="block text-xs font-medium text-[#CBD5E1]">
-                Your Name *
-              </label>
-              <input
-                id="c-name"
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Rivera"
-                className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="c-email" className="block text-xs font-medium text-[#CBD5E1]">
-                Email Address *
-              </label>
-              <input
-                id="c-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="alex@example.com"
-                className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
-              />
-            </div>
-          </div>
+            vaghelavishnu0124@gmail.com
+          </a>{' '}
+          directly.
+        </p>
+      </div>
 
+      <form
+        onSubmit={handleSubmit}
+        className="mt-6 space-y-5 rounded-xl border border-white/10 bg-[#10151F] p-6"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="c-topic" className="block text-xs font-medium text-[#CBD5E1]">
-              Topic
+            <label htmlFor="c-name" className="block text-xs font-medium text-[#CBD5E1]">
+              Name *
             </label>
-            <select
-              id="c-topic"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
-            >
-              <option>Game Suggestion</option>
-              <option>Bug Report</option>
-              <option>Submit an HTML5 Game</option>
-              <option>General Feedback</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="c-msg" className="block text-xs font-medium text-[#CBD5E1]">
-              Message *
-            </label>
-            <textarea
-              id="c-msg"
-              rows={4}
+            <input
+              id="c-name"
+              type="text"
               required
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tell us how we can improve PLAYZILLA..."
-              className="mt-1.5 w-full rounded-lg border border-white/12 bg-[#090C12] p-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
             />
           </div>
+          <div>
+            <label htmlFor="c-email" className="block text-xs font-medium text-[#CBD5E1]">
+              Email Address *
+            </label>
+            <input
+              id="c-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+            />
+          </div>
+        </div>
 
-          <button
-            type="submit"
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#38BDF8] px-6 text-sm font-bold text-[#082F49] hover:bg-[#7DD3FC] transition-colors cursor-pointer"
+        <div>
+          <label htmlFor="c-topic" className="block text-xs font-medium text-[#CBD5E1]">
+            Topic
+          </label>
+          <select
+            id="c-topic"
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span>Send Message</span>
-          </button>
-        </form>
-      )}
+            <option>Game Suggestion</option>
+            <option>Bug Report</option>
+            <option>Website Performance Issue</option>
+            <option>HTML5 Game Submission</option>
+            <option>General Feedback</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="c-msg" className="block text-xs font-medium text-[#CBD5E1]">
+            Message *
+          </label>
+          <textarea
+            id="c-msg"
+            rows={4}
+            required
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Share your feedback, bug report, or game idea..."
+            className="mt-1.5 w-full rounded-lg border border-white/12 bg-[#090C12] p-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+          />
+        </div>
+
+        {notConnectedNotice && (
+          <div
+            role="alert"
+            className="rounded-lg border border-[#FACC15]/40 bg-[#090C12] px-4 py-3 text-sm leading-relaxed text-[#E2E8F0]"
+          >
+            Your message was not sent because this form is not yet connected to an email or backend service. Please send your message directly to{' '}
+            <a
+              href="mailto:vaghelavishnu0124@gmail.com"
+              className="font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] break-all"
+            >
+              vaghelavishnu0124@gmail.com
+            </a>
+            .
+          </div>
+        )}
+
+        <button
+          type="submit"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#38BDF8] px-6 text-sm font-bold text-[#082F49] hover:bg-[#7DD3FC] transition-colors cursor-pointer"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          <span>Send Message</span>
+        </button>
+      </form>
     </div>
   );
 }
@@ -285,10 +351,10 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
             <li>
               <strong className="text-[#E2E8F0]">Custom and hidden Game Studio catalog entries</strong> (<code className="font-mono text-xs text-[#38BDF8]">playzilla_custom_games_v1</code>, <code className="font-mono text-xs text-[#38BDF8]">playzilla_hidden_games_v1</code>)
             </li>
-            <li>
-              <strong className="text-[#E2E8F0]">Contact form submissions</strong> (<code className="font-mono text-xs text-[#38BDF8]">playzilla_contact_messages_v1</code>) — saved only inside your browser; no backend email service is currently connected.
-            </li>
           </ul>
+          <p className="pt-2 text-[#94A3B8]">
+            The on-site contact form is not currently connected to a backend or email delivery service, so it does not transmit or save submitted messages. Inquiries sent via the clickable email address are handled directly by your email provider.
+          </p>
           <p className="pt-1 text-[#94A3B8]">
             This data stays on your device and is not transmitted to PLAYZILLA servers or sold to third parties.
           </p>
@@ -347,7 +413,7 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
             7. Managing &amp; Deleting Your Data
           </h2>
           <p>
-            Because all PLAYZILLA game data is stored locally in your browser, you remain in full control. You can view, clear, or permanently delete all saved high scores, favorites, recently played entries, preferences, contact entries, and custom catalog items at any time by clearing site data or <code className="font-mono text-xs text-[#38BDF8]">localStorage</code> in your browser settings.
+            Because all PLAYZILLA game data is stored locally in your browser, you remain in full control. You can view, clear, or permanently delete all saved high scores, favorites, recently played entries, preferences, and custom catalog items at any time by clearing site data or <code className="font-mono text-xs text-[#38BDF8]">localStorage</code> in your browser settings.
           </p>
         </section>
 

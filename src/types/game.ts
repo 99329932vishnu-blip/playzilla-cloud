@@ -74,4 +74,8 @@ export type AppRoute =
   | { page: 'about' }
   | { page: 'contact' }
   | { page: 'privacy' }
-  | { page: 'terms' };
+  | { page: 'terms' }
+  | { page: 'copyright' }
+  | { page: 'disclaimer' }
+  | { page: 'dmca' }
+  | { page: 'third-party' };

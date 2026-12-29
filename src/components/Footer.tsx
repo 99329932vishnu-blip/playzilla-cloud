@@ -102,6 +102,42 @@ export default function Footer({ onNavigate }: FooterProps) {
                   Terms and Conditions
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'copyright' })}
+                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                >
+                  Copyright Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'disclaimer' })}
+                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                >
+                  Disclaimer
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'dmca' })}
+                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                >
+                  Copyright Infringement &amp; DMCA Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ page: 'third-party' })}
+                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                >
+                  Third-Party Content Policy
+                </button>
+              </li>
             </ul>
           </div>
         </div>

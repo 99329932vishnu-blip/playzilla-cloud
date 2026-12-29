@@ -6,6 +6,12 @@ import HomePage from './pages/HomePage';
 import GamesCatalogPage from './pages/GamesCatalogPage';
 import AdminPage from './pages/AdminPage';
 import { AboutPage, ContactPage, PrivacyPage, TermsPage } from './pages/InfoPages';
+import {
+  CopyrightPolicyPage,
+  DisclaimerPage,
+  DmcaPolicyPage,
+  ThirdPartyPolicyPage,
+} from './pages/LegalPages';
 import { DEFAULT_GAMES } from './data/defaultGames';
 import {
   GAME_CATEGORIES,
@@ -51,6 +57,10 @@ function parseHashRoute(): AppRoute {
   if (path === '/contact') return { page: 'contact' };
   if (path === '/privacy') return { page: 'privacy' };
   if (path === '/terms') return { page: 'terms' };
+  if (path === '/copyright') return { page: 'copyright' };
+  if (path === '/disclaimer') return { page: 'disclaimer' };
+  if (path === '/dmca') return { page: 'dmca' };
+  if (path === '/third-party') return { page: 'third-party' };
   return { page: 'home' };
 }
 
@@ -77,6 +87,14 @@ function buildHash(route: AppRoute): string {
       return '#/privacy';
     case 'terms':
       return '#/terms';
+    case 'copyright':
+      return '#/copyright';
+    case 'disclaimer':
+      return '#/disclaimer';
+    case 'dmca':
+      return '#/dmca';
+    case 'third-party':
+      return '#/third-party';
   }
 }
 
@@ -268,6 +286,10 @@ export default function App() {
         {route.page === 'contact' && <ContactPage />}
         {route.page === 'privacy' && <PrivacyPage onNavigate={navigate} />}
         {route.page === 'terms' && <TermsPage onNavigate={navigate} />}
+        {route.page === 'copyright' && <CopyrightPolicyPage onNavigate={navigate} />}
+        {route.page === 'disclaimer' && <DisclaimerPage onNavigate={navigate} />}
+        {route.page === 'dmca' && <DmcaPolicyPage onNavigate={navigate} />}
+        {route.page === 'third-party' && <ThirdPartyPolicyPage onNavigate={navigate} />}
       </main>
 
       <Footer onNavigate={navigate} />
