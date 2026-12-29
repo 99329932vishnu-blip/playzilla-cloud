@@ -26,6 +26,7 @@ import {
   setMutedPreference,
   toggleFavorite,
 } from './utils/storage';
+import { syncDocumentSeo } from './utils/seo';
 
 function parseHashRoute(): AppRoute {
   const raw = window.location.hash.replace(/^#/, '') || '/';
@@ -128,6 +129,10 @@ export default function App() {
       markRecentlyPlayed(activeGame.id);
     }
   }, [activeGame]);
+
+  useEffect(() => {
+    syncDocumentSeo(route, activeGame);
+  }, [route, activeGame]);
 
   const relatedGames = useMemo(() => {
     if (!activeGame) return [];

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://playzilla-cloud.vaghelavishnu0124.workers.dev/sitemap.xml

@@ -66,8 +66,10 @@ export default function HomePage({
             <div className="relative min-h-[420px] sm:min-h-[490px] lg:min-h-[540px] flex items-end lg:items-center">
               <img
                 src={featuredGame.heroImage || featuredGame.thumbnail}
-                alt={`${featuredGame.title} featured artwork`}
+                alt={`${featuredGame.title} — featured ${featuredGame.category} game on PLAYZILLA`}
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />
               {/* Measured contrast scrim for crisp WCAG AA legibility */}
