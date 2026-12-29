@@ -1,0 +1,6 @@
+{
+  "name": "PLAYZILLA",
+  "description": "Fast, lightweight browser gaming portal featuring procedural Three.js 3D experiences and instant HTML5 games across Racing, Adventure, Puzzle, and Arcade categories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
