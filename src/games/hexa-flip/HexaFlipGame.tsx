@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RotateCcw, Undo2, ArrowRight } from 'lucide-react';
+import { ArrowRight, RefreshCw, RotateCcw, Undo2 } from 'lucide-react';
 import type { PlayableGameProps } from '../../types/game';
 import { gameAudio } from '../../utils/audio';
 
@@ -41,7 +41,7 @@ function generatePuzzle(stage: number): { board: boolean[][]; par: number } {
     }
   }
 
-  // Ensure puzzle is not already solved
+  // Ensure puzzle is never already solved
   if (board.every((row) => row.every(Boolean))) {
     board = applyToggle(board, 1, 1);
   }
@@ -73,12 +73,21 @@ export default function HexaFlipGame({
     setStage(lvl);
   }, []);
 
+  const handleRestartAll = useCallback(() => {
+    gameAudio.unlock();
+    setScore(0);
+    onScoreChange?.(0);
+    loadStage(1);
+    gameAudio.click(muted);
+  }, [loadStage, muted, onScoreChange]);
+
   const handleFlip = (r: number, c: number) => {
     if (solved) return;
     gameAudio.unlock();
-    setHistory((h) => [...h, board]);
+    const snapshot = board.map((row) => [...row]);
     const nextBoard = applyToggle(board, r, c);
     const nextMoves = moves + 1;
+    setHistory((h) => [...h, snapshot]);
     setBoard(nextBoard);
     setMoves(nextMoves);
     gameAudio.switchLane(muted);
@@ -98,13 +107,13 @@ export default function HexaFlipGame({
     if (solved || history.length === 0) return;
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
-    setBoard(prev);
+    setBoard(prev.map((row) => [...row]));
     setMoves((m) => Math.max(0, m - 1));
     gameAudio.click(muted);
   }, [history, muted, solved]);
 
-  const handleReset = useCallback(() => {
-    setBoard(initial.board);
+  const handleResetStage = useCallback(() => {
+    setBoard(initial.board.map((row) => [...row]));
     setHistory([]);
     setMoves(0);
     setSolved(false);
@@ -113,19 +122,21 @@ export default function HexaFlipGame({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (e.key === 'z' || e.key === 'Z') handleUndo();
-      else if (e.key === 'r' || e.key === 'R') handleReset();
+      else if (e.key === 'r' || e.key === 'R') handleResetStage();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleUndo, handleReset]);
+  }, [handleUndo, handleResetStage]);
 
   const size = board.length;
   const litCount = board.flat().filter(Boolean).length;
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center bg-[#090C12] p-6 select-none">
-      <div className="mb-5 flex w-full max-w-[420px] items-center justify-between text-xs text-[#94A3B8]">
+    <div className="relative flex h-full w-full flex-col items-center justify-center bg-[#090C12] p-4 sm:p-6 select-none">
+      <div className="mb-4 flex w-full max-w-[420px] items-center justify-between text-xs text-[#94A3B8]">
         <div className="flex items-center gap-4">
           <span>
             Stage <strong className="font-mono text-[#F8FAFC] tabular-nums">{stage}</strong>
@@ -150,18 +161,24 @@ export default function HexaFlipGame({
               key={`${r}-${c}`}
               type="button"
               onClick={() => handleFlip(r, c)}
-              className={`aspect-square rounded-lg border transition-all duration-150 cursor-pointer active:scale-95 ${
+              className={`min-h-[44px] aspect-square rounded-lg border transition-all duration-150 flex items-center justify-center cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
                 isOn
                   ? 'bg-[#22C55E] border-[#4ADE80] shadow-[0_0_16px_rgba(34,197,94,0.28)]'
-                  : 'bg-[#172033] border-white/10 hover:border-[#38BDF8]/50'
+                  : 'bg-[#172033] border-white/10 hover:border-[#38BDF8]/60'
               }`}
               aria-label={`Tile ${r + 1},${c + 1} ${isOn ? 'lit' : 'dim'}`}
-            />
+              aria-pressed={isOn}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${isOn ? 'bg-[#052E16]/50' : 'bg-white/15'}`}
+                aria-hidden="true"
+              />
+            </button>
           )),
         )}
       </div>
 
-      <div className="mt-5 flex w-full max-w-[380px] items-center justify-between">
+      <div className="mt-5 flex w-full max-w-[420px] flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-[#94A3B8] tabular-nums">
           {litCount} / {size * size} lit · Best {Math.max(bestScore, score)}
         </span>
@@ -177,11 +194,19 @@ export default function HexaFlipGame({
           </button>
           <button
             type="button"
-            onClick={handleReset}
+            onClick={handleResetStage}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#141C2B] px-3 py-2 text-xs font-medium text-[#E2E8F0] hover:bg-[#1E293B] transition-colors cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Reset</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleRestartAll}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#141C2B] px-3 py-2 text-xs font-medium text-[#38BDF8] hover:bg-[#1E293B] transition-colors cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Restart</span>
           </button>
         </div>
       </div>
@@ -193,14 +218,24 @@ export default function HexaFlipGame({
             <p className="mt-2 text-sm text-[#94A3B8]">
               Completed in <strong className="font-mono text-[#22C55E] tabular-nums">{moves}</strong> moves (par {initial.par}).
             </p>
-            <button
-              type="button"
-              onClick={() => loadStage(stage + 1)}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors cursor-pointer"
-            >
-              <span>Next Stage</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => loadStage(stage + 1)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors cursor-pointer"
+              >
+                <span>Next Stage</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleRestartAll}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1E293B] px-5 py-2 text-xs font-semibold text-[#E2E8F0] hover:bg-[#334155] transition-colors cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Restart from Stage 1</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

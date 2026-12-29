@@ -76,23 +76,37 @@ export default function GamePlayerShell({
     }
   }, []);
 
-  const handleScoreChange = useCallback(
-    (s: number) => {
-      setLiveScore(s);
-      if (s > bestScore) {
-        onScoreSubmit(game.id, s);
-      }
-    },
-    [bestScore, game.id, onScoreSubmit],
-  );
+  const bestScoreRef = useRef(bestScore);
+  const onScoreSubmitRef = useRef(onScoreSubmit);
+  const gameIdRef = useRef(game.id);
 
-  const handleGameOver = useCallback(
-    (s: number) => {
-      setLiveScore(s);
-      onScoreSubmit(game.id, s);
-    },
-    [game.id, onScoreSubmit],
-  );
+  useEffect(() => {
+    bestScoreRef.current = bestScore;
+  }, [bestScore]);
+
+  useEffect(() => {
+    onScoreSubmitRef.current = onScoreSubmit;
+  }, [onScoreSubmit]);
+
+  useEffect(() => {
+    gameIdRef.current = game.id;
+  }, [game.id]);
+
+  const handleScoreChange = useCallback((s: number) => {
+    setLiveScore(s);
+    if (s > bestScoreRef.current) {
+      bestScoreRef.current = s;
+      onScoreSubmitRef.current(gameIdRef.current, s);
+    }
+  }, []);
+
+  const handleGameOver = useCallback((s: number) => {
+    setLiveScore(s);
+    if (s > bestScoreRef.current) {
+      bestScoreRef.current = s;
+    }
+    onScoreSubmitRef.current(gameIdRef.current, s);
+  }, []);
 
   const LazyGameComponent =
     game.sourceType === 'builtin' && game.componentKey
