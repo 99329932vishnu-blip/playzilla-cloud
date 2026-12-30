@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react';
 import type { AppRoute } from '../types/game';
+import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
 interface LegalPageProps {
   onNavigate: (next: AppRoute) => void;
@@ -30,16 +31,19 @@ function LegalFooterLinks({
     >
       {links
         .filter((link) => link.page !== current)
-        .map((link) => (
-          <button
-            key={link.page}
-            type="button"
-            onClick={() => onNavigate({ page: link.page } as AppRoute)}
-            className="text-[#94A3B8] hover:text-[#38BDF8] transition-colors cursor-pointer"
-          >
-            {link.label}
-          </button>
-        ))}
+        .map((link) => {
+          const targetRoute = { page: link.page } as AppRoute;
+          return (
+            <a
+              key={link.page}
+              href={buildPath(targetRoute)}
+              onClick={(e) => handleInternalLinkClick(e, targetRoute, onNavigate)}
+              className="text-[#94A3B8] hover:text-[#38BDF8] transition-colors"
+            >
+              {link.label}
+            </a>
+          );
+        })}
     </nav>
   );
 }
@@ -105,13 +109,13 @@ export function CopyrightPolicyPage({ onNavigate }: LegalPageProps) {
           </p>
           <p className="text-[#94A3B8]">
             To report potentially infringing content, please review our{' '}
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'dmca' })}
-              className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] cursor-pointer"
+            <a
+              href={buildPath({ page: 'dmca' })}
+              onClick={(e) => handleInternalLinkClick(e, { page: 'dmca' }, onNavigate)}
+              className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC]"
             >
               Copyright Infringement &amp; DMCA Policy
-            </button>
+            </a>
             .
           </p>
         </section>

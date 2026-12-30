@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Gamepad2, Heart, Play } from 'lucide-react';
 import type { GameDefinition } from '../types/game';
+import { buildPath } from '../utils/routing';
 
 interface GameCardProps {
   game: GameDefinition;
@@ -24,16 +25,25 @@ export default function GameCard({
   onToggleFavorite,
 }: GameCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const gameHref = buildPath({ page: 'game', slug: game.slug });
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    e.preventDefault();
+    onPlay(game.slug);
+  };
 
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#10151F] transition-all duration-200 hover:-translate-y-0.5 ${ACCENT_RING[game.accent]}`}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#151D2B]">
-        <button
-          type="button"
-          onClick={() => onPlay(game.slug)}
-          className="block h-full w-full text-left cursor-pointer"
+        <a
+          href={gameHref}
+          onClick={handleLinkClick}
+          className="block h-full w-full text-left"
           aria-label={`Play ${game.title}`}
         >
           {!imgFailed && game.thumbnail ? (
@@ -62,7 +72,7 @@ export default function GameCard({
               <span>Play</span>
             </span>
           </div>
-        </button>
+        </a>
 
         <button
           type="button"
@@ -81,7 +91,6 @@ export default function GameCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        {/* Clean unboxed metadata (zero pill sandwiches) */}
         <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
           <span
             className={
@@ -104,19 +113,19 @@ export default function GameCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onPlay(game.slug)}
-          className="mt-1.5 text-left font-display text-lg font-bold text-[#F8FAFC] hover:text-[#4ADE80] transition-colors cursor-pointer"
+        <a
+          href={gameHref}
+          onClick={handleLinkClick}
+          className="mt-1.5 text-left font-display text-lg font-bold text-[#F8FAFC] hover:text-[#4ADE80] transition-colors"
         >
           {game.title}
-        </button>
+        </a>
 
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#94A3B8]">
           {game.tagline}
         </p>
 
-        <div className="mt-auto pt-4 flex items-center justify-between text-xs text-[#64748B] tabular-nums">
+        <div className="mt-auto flex items-center justify-between pt-4 text-xs tabular-nums text-[#64748B]">
           <span>
             {bestScore > 0
               ? `Best ${bestScore.toLocaleString()}`
@@ -124,13 +133,13 @@ export default function GameCard({
                 ? 'Custom HTML5 Game'
                 : `${game.category} Game`}
           </span>
-          <button
-            type="button"
-            onClick={() => onPlay(game.slug)}
-            className="font-semibold text-[#38BDF8] hover:text-[#7DD3FC] transition-colors cursor-pointer"
+          <a
+            href={gameHref}
+            onClick={handleLinkClick}
+            className="font-semibold text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
           >
             Launch →
-          </button>
+          </a>
         </div>
       </div>
     </article>

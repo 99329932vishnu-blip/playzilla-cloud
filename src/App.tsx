@@ -5,6 +5,7 @@ import GamePlayerShell from './components/GamePlayerShell';
 import HomePage from './pages/HomePage';
 import GamesCatalogPage from './pages/GamesCatalogPage';
 import AdminPage from './pages/AdminPage';
+import AdminAuthGate from './components/AdminAuthGate';
 import { AboutPage, ContactPage, PrivacyPage, TermsPage } from './pages/InfoPages';
 import {
   CopyrightPolicyPage,
@@ -13,12 +14,7 @@ import {
   ThirdPartyPolicyPage,
 } from './pages/LegalPages';
 import { DEFAULT_GAMES } from './data/defaultGames';
-import {
-  GAME_CATEGORIES,
-  type AppRoute,
-  type GameCategory,
-  type GameDefinition,
-} from './types/game';
+import type { AppRoute, GameDefinition } from './types/game';
 import {
   getFavorites,
   getHighScores,
@@ -32,96 +28,50 @@ import {
   setMutedPreference,
   toggleFavorite,
 } from './utils/storage';
+import { buildPath, parseCurrentLocation } from './utils/routing';
 import { syncDocumentSeo } from './utils/seo';
 
-function parseHashRoute(): AppRoute {
-  const raw = window.location.hash.replace(/^#/, '') || '/';
-  const [pathPart, queryPart] = raw.split('?');
-  const path = pathPart.replace(/\/+$/, '') || '/';
-
-  if (path === '/' || path === '/home') return { page: 'home' };
-  if (path === '/games') {
-    const params = new URLSearchParams(queryPart || '');
-    const catParam = params.get('category');
-    const validCat = GAME_CATEGORIES.includes(catParam as GameCategory)
-      ? (catParam as GameCategory)
-      : 'All';
-    return { page: 'games', category: validCat, query: params.get('q') || '' };
-  }
-  if (path.startsWith('/game/')) {
-    const slug = decodeURIComponent(path.slice('/game/'.length));
-    return { page: 'game', slug };
-  }
-  if (path === '/admin') return { page: 'admin' };
-  if (path === '/about') return { page: 'about' };
-  if (path === '/contact') return { page: 'contact' };
-  if (path === '/privacy') return { page: 'privacy' };
-  if (path === '/terms') return { page: 'terms' };
-  if (path === '/copyright') return { page: 'copyright' };
-  if (path === '/disclaimer') return { page: 'disclaimer' };
-  if (path === '/dmca') return { page: 'dmca' };
-  if (path === '/third-party') return { page: 'third-party' };
-  return { page: 'home' };
-}
-
-function buildHash(route: AppRoute): string {
-  switch (route.page) {
-    case 'home':
-      return '#/';
-    case 'games': {
-      const params = new URLSearchParams();
-      if (route.category && route.category !== 'All') params.set('category', route.category);
-      if (route.query) params.set('q', route.query);
-      const qs = params.toString();
-      return qs ? `#/games?${qs}` : '#/games';
-    }
-    case 'game':
-      return `#/game/${encodeURIComponent(route.slug)}`;
-    case 'admin':
-      return '#/admin';
-    case 'about':
-      return '#/about';
-    case 'contact':
-      return '#/contact';
-    case 'privacy':
-      return '#/privacy';
-    case 'terms':
-      return '#/terms';
-    case 'copyright':
-      return '#/copyright';
-    case 'disclaimer':
-      return '#/disclaimer';
-    case 'dmca':
-      return '#/dmca';
-    case 'third-party':
-      return '#/third-party';
-  }
-}
-
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>(() => parseHashRoute());
+  const [route, setRoute] = useState<AppRoute>(() => parseCurrentLocation().route);
   const [customGames, setCustomGames] = useState<GameDefinition[]>(() => loadCustomGames());
   const [hiddenIds, setHiddenIds] = useState<string[]>(() => loadHiddenGameIds());
   const [highScores, setHighScores] = useState<Record<string, number>>(() => getHighScores());
   const [favorites, setFavorites] = useState<string[]>(() => getFavorites());
   const [muted, setMuted] = useState<boolean>(() => getMutedPreference());
 
+  // Migrate legacy `#/...` hash links seamlessly to clean crawlable URLs on first load
   useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHashRoute());
+    const initial = parseCurrentLocation();
+    if (initial.legacyHash) {
+      window.history.replaceState(null, '', buildPath(initial.route));
+      setRoute(initial.route);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopOrHash = () => {
+      const parsed = parseCurrentLocation();
+      if (parsed.legacyHash) {
+        window.history.replaceState(null, '', buildPath(parsed.route));
+      }
+      setRoute(parsed.route);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopOrHash);
+    window.addEventListener('hashchange', onPopOrHash);
+    return () => {
+      window.removeEventListener('popstate', onPopOrHash);
+      window.removeEventListener('hashchange', onPopOrHash);
+    };
   }, []);
 
   const navigate = useCallback((next: AppRoute) => {
-    const nextHash = buildHash(next);
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    } else {
-      setRoute(next);
+    const nextPath = buildPath(next);
+    const currentPath = window.location.pathname + window.location.search;
+    if (currentPath !== nextPath || window.location.hash) {
+      window.history.pushState(null, '', nextPath);
     }
+    setRoute(next);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -259,27 +209,35 @@ export default function App() {
             <p className="mt-3 text-sm text-[#94A3B8]">
               This game may have been hidden or removed from the catalog.
             </p>
-            <button
-              type="button"
-              onClick={() => navigate({ page: 'games', category: 'All' })}
-              className="mt-6 rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] cursor-pointer"
+            <a
+              href="/games"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate({ page: 'games', category: 'All' });
+              }}
+              className="mt-6 inline-block rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16]"
             >
               Browse All Games
-            </button>
+            </a>
           </div>
         )}
 
         {route.page === 'admin' && (
-          <AdminPage
-            games={visibleGames}
-            customGames={customGames}
-            hiddenIds={hiddenIds}
-            onAddCustomGame={handleAddCustomGame}
-            onDeleteCustomGame={handleDeleteCustomGame}
-            onToggleHideGame={handleToggleHideGame}
-            onResetCatalog={handleResetCatalog}
-            onNavigate={navigate}
-          />
+          <AdminAuthGate onNavigate={navigate}>
+            {(onSignOut) => (
+              <AdminPage
+                games={visibleGames}
+                customGames={customGames}
+                hiddenIds={hiddenIds}
+                onAddCustomGame={handleAddCustomGame}
+                onDeleteCustomGame={handleDeleteCustomGame}
+                onToggleHideGame={handleToggleHideGame}
+                onResetCatalog={handleResetCatalog}
+                onNavigate={navigate}
+                onSignOut={onSignOut}
+              />
+            )}
+          </AdminAuthGate>
         )}
 
         {route.page === 'about' && <AboutPage onNavigate={navigate} />}

@@ -2,14 +2,22 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Heart,
+  HelpCircle,
   Maximize2,
   Minimize2,
+  Monitor,
+  Play,
   RotateCcw,
+  Smartphone,
+  Target,
+  Lightbulb,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import type { AppRoute, GameDefinition } from '../types/game';
 import { GAME_REGISTRY } from '../games/registry';
+import { getGameGuide } from '../data/gameGuides';
+import { buildPath, handleInternalLinkClick } from '../utils/routing';
 import GameErrorBoundary from './GameErrorBoundary';
 import GameCard from './GameCard';
 
@@ -47,6 +55,8 @@ export default function GamePlayerShell({
   const [iframeLoading, setIframeLoading] = useState(game.sourceType === 'embed');
   const [iframeError, setIframeError] = useState(false);
 
+  const guide = getGameGuide(game.slug);
+
   useEffect(() => {
     setLiveScore(0);
     setReloadKey((k) => k + 1);
@@ -74,6 +84,10 @@ export default function GamePlayerShell({
     } catch {
       // Fullscreen unavailable in some sandboxed iframe contexts
     }
+  }, []);
+
+  const scrollToGame = useCallback(() => {
+    viewportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
 
   const bestScoreRef = useRef(bestScore);
@@ -113,23 +127,54 @@ export default function GamePlayerShell({
       ? GAME_REGISTRY[game.componentKey]
       : null;
 
+  const gamesRoute: AppRoute = { page: 'games', category: 'All' };
+  const categoryRoute: AppRoute = { page: 'games', category: game.category };
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Breadcrumb */}
-      <button
-        type="button"
-        onClick={() => onNavigate({ page: 'games', category: 'All' })}
-        className="inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+      {/* Semantic Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+        <a
+          href="/"
+          onClick={(e) => handleInternalLinkClick(e, { page: 'home' }, onNavigate)}
+          className="hover:text-[#F8FAFC] transition-colors"
+        >
+          Home
+        </a>
+        <span aria-hidden="true">/</span>
+        <a
+          href={buildPath(gamesRoute)}
+          onClick={(e) => handleInternalLinkClick(e, gamesRoute, onNavigate)}
+          className="hover:text-[#F8FAFC] transition-colors"
+        >
+          Games
+        </a>
+        <span aria-hidden="true">/</span>
+        <a
+          href={buildPath(categoryRoute)}
+          onClick={(e) => handleInternalLinkClick(e, categoryRoute, onNavigate)}
+          className="hover:text-[#38BDF8] transition-colors"
+        >
+          {game.category}
+        </a>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#E2E8F0]">{game.title}</span>
+      </nav>
+
+      <a
+        href={buildPath(gamesRoute)}
+        onClick={(e) => handleInternalLinkClick(e, gamesRoute, onNavigate)}
+        className="mt-4 inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Back to Games</span>
-      </button>
+      </a>
 
       {/* Title & Action Bar */}
-      <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
-            <span className="text-[#4ADE80] font-medium">{game.category}</span>
+            <span className="font-medium text-[#4ADE80]">{game.category}</span>
             <span aria-hidden="true">·</span>
             <span>{game.engineLabel}</span>
             <span aria-hidden="true">·</span>
@@ -138,6 +183,7 @@ export default function GamePlayerShell({
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl">
             {game.title}
           </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-[#94A3B8]">{game.tagline}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -192,11 +238,14 @@ export default function GamePlayerShell({
         </div>
       </div>
 
-      {/* Playable Game Viewport */}
+      {/* Playable Game Viewport — isolated container with clear separation from content below */}
       <div
         ref={viewportRef}
+        id="game-viewport"
         className={`relative mt-5 w-full overflow-hidden rounded-xl border border-white/12 bg-[#090C12] ${
-          isFullscreen ? 'h-screen w-screen rounded-none border-none' : 'aspect-[16/10] sm:aspect-[16/9] min-h-[420px]'
+          isFullscreen
+            ? 'h-screen w-screen rounded-none border-none'
+            : 'aspect-[16/10] sm:aspect-[16/9] min-h-[420px]'
         }`}
       >
         <GameErrorBoundary
@@ -270,22 +319,36 @@ export default function GamePlayerShell({
         </GameErrorBoundary>
       </div>
 
-      {/* Details, Instructions & Controls Grid */}
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-8">
+      {/* Editorial Game Guide, Objectives, Controls, Tips, Compatibility & FAQ */}
+      <article className="mt-12 grid grid-cols-1 gap-10 border-t border-white/10 pt-10 lg:grid-cols-3">
+        <div className="space-y-10 lg:col-span-2">
+          {/* Original Introduction */}
           <section>
             <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">About {game.title}</h2>
-            <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-[#CBD5E1]">
-              {game.description}
-            </p>
+            <div className="mt-3 max-w-[72ch] space-y-3 text-base leading-relaxed text-[#CBD5E1]">
+              {guide ? (
+                guide.introduction.map((para, i) => <p key={i}>{para}</p>)
+              ) : (
+                <p>{game.description}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={scrollToGame}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors cursor-pointer"
+            >
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+              <span>Play Game</span>
+            </button>
           </section>
 
+          {/* How to Play */}
           <section className="border-t border-white/10 pt-8">
             <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">How to Play</h2>
             <ol className="mt-4 space-y-3 text-sm leading-relaxed text-[#CBD5E1]">
               {game.instructions.map((step, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="font-mono text-xs font-bold text-[#22C55E] pt-0.5 tabular-nums">
+                  <span className="pt-0.5 font-mono text-xs font-bold tabular-nums text-[#22C55E]">
                     0{i + 1}
                   </span>
                   <span>{step}</span>
@@ -293,8 +356,68 @@ export default function GamePlayerShell({
               ))}
             </ol>
           </section>
+
+          {/* Gameplay Objectives */}
+          {guide && (
+            <section className="border-t border-white/10 pt-8">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#F8FAFC]">
+                <Target className="h-5 w-5 text-[#38BDF8]" aria-hidden="true" />
+                <span>Gameplay Objectives</span>
+              </h2>
+              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#CBD5E1]">
+                {guide.objectives.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Practical Tips & Strategies */}
+          {guide && (
+            <section className="border-t border-white/10 pt-8">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#F8FAFC]">
+                <Lightbulb className="h-5 w-5 text-[#FACC15]" aria-hidden="true" />
+                <span>Tips &amp; Strategies</span>
+              </h2>
+              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-[#CBD5E1]">
+                {guide.tips.map((tip, i) => (
+                  <li key={i} className="rounded-lg border border-white/8 bg-[#10151F] p-4">
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Frequently Asked Questions */}
+          {guide && guide.faqs.length > 0 && (
+            <section className="border-t border-white/10 pt-8">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#F8FAFC]">
+                <HelpCircle className="h-5 w-5 text-[#4ADE80]" aria-hidden="true" />
+                <span>Frequently Asked Questions</span>
+              </h2>
+              <div className="mt-4 space-y-3">
+                {guide.faqs.map((faq, i) => (
+                  <details
+                    key={i}
+                    open={i === 0}
+                    className="group rounded-xl border border-white/10 bg-[#10151F] p-4"
+                  >
+                    <summary className="cursor-pointer list-none font-display text-base font-semibold text-[#F8FAFC]">
+                      {faq.question}
+                    </summary>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#94A3B8]">{faq.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
+        {/* Sidebar: Personal Score, Desktop/Mobile Controls & Compatibility */}
         <aside className="space-y-6">
           <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
             <h3 className="font-display text-lg font-bold text-[#F8FAFC]">Your Record</h3>
@@ -312,12 +435,19 @@ export default function GamePlayerShell({
                 </div>
               </div>
             </div>
+            <p className="mt-3 text-xs text-[#64748B]">
+              Scores are stored locally inside your browser with no account required.
+            </p>
           </div>
 
+          {/* Desktop Controls */}
           <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
-            <h3 className="font-display text-lg font-bold text-[#F8FAFC]">Controls</h3>
+            <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#F8FAFC]">
+              <Monitor className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
+              <span>Desktop Controls</span>
+            </h3>
             <dl className="mt-4 divide-y divide-white/8 text-sm">
-              {game.controls.map((ctrl) => (
+              {(guide ? guide.desktopControls : game.controls).map((ctrl) => (
                 <div key={ctrl.keys} className="flex items-center justify-between gap-4 py-2.5">
                   <dt className="font-mono text-xs text-[#E2E8F0]">{ctrl.keys}</dt>
                   <dd className="text-right text-xs text-[#94A3B8]">{ctrl.action}</dd>
@@ -325,21 +455,66 @@ export default function GamePlayerShell({
               ))}
             </dl>
           </div>
+
+          {/* Mobile Controls */}
+          {guide && (
+            <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+              <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[#F8FAFC]">
+                <Smartphone className="h-4 w-4 text-[#4ADE80]" aria-hidden="true" />
+                <span>Mobile Controls</span>
+              </h3>
+              <dl className="mt-4 divide-y divide-white/8 text-sm">
+                {guide.mobileControls.map((ctrl) => (
+                  <div key={ctrl.input} className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="font-mono text-xs text-[#E2E8F0]">{ctrl.input}</dt>
+                    <dd className="text-right text-xs text-[#94A3B8]">{ctrl.action}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          {/* Tested Device & Browser Compatibility */}
+          {guide && (
+            <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+              <h3 className="font-display text-lg font-bold text-[#F8FAFC]">
+                Device &amp; Browser Compatibility
+              </h3>
+              <dl className="mt-3 space-y-3 text-xs leading-relaxed">
+                <div>
+                  <dt className="font-semibold text-[#E2E8F0]">Engine</dt>
+                  <dd className="text-[#94A3B8]">{guide.compatibility.engine}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[#E2E8F0]">Desktop Testing</dt>
+                  <dd className="text-[#94A3B8]">{guide.compatibility.testedDesktop}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[#E2E8F0]">Mobile Testing</dt>
+                  <dd className="text-[#94A3B8]">{guide.compatibility.testedMobile}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-[#E2E8F0]">Notes</dt>
+                  <dd className="text-[#94A3B8]">{guide.compatibility.notes}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
         </aside>
-      </div>
+      </article>
 
       {/* Related Games */}
       {relatedGames.length > 0 && (
         <section className="mt-16 border-t border-white/10 pt-10">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">More Games to Play</h2>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'games', category: 'All' })}
-              className="text-sm font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors cursor-pointer"
+            <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">Related Games to Play</h2>
+            <a
+              href={buildPath(gamesRoute)}
+              onClick={(e) => handleInternalLinkClick(e, gamesRoute, onNavigate)}
+              className="text-sm font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
             >
               Browse All →
-            </button>
+            </a>
           </div>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {relatedGames.map((rel) => (

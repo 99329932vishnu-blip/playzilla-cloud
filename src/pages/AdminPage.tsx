@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Download, Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Download, Eye, LogOut, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
   GAME_CATEGORIES,
   type AppRoute,
@@ -18,6 +18,7 @@ interface AdminPageProps {
   onToggleHideGame: (id: string) => void;
   onResetCatalog: () => void;
   onNavigate: (next: AppRoute) => void;
+  onSignOut?: () => void;
 }
 
 export default function AdminPage({
@@ -29,6 +30,7 @@ export default function AdminPage({
   onToggleHideGame,
   onResetCatalog,
   onNavigate,
+  onSignOut,
 }: AdminPageProps) {
   const [title, setTitle] = useState('');
   const [tagline, setTagline] = useState('');
@@ -52,10 +54,19 @@ export default function AdminPage({
       return;
     }
 
+    const cleanThumb = thumbnail.trim();
     if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) {
       setFeedback({
         type: 'err',
         text: 'Game URL must begin with https:// or http://',
+      });
+      return;
+    }
+
+    if (cleanThumb && !/^(\/|https?:\/\/)/i.test(cleanThumb)) {
+      setFeedback({
+        type: 'err',
+        text: 'Thumbnail URL must begin with https://, http://, or /',
       });
       return;
     }
@@ -124,11 +135,11 @@ export default function AdminPage({
             Game Studio
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[#94A3B8]">
-            Add new HTML5 games, manage portal visibility, or export your catalog as JSON. Changes are stored locally in your browser with no paid APIs or authentication required.
+            Add custom HTML5 game links, toggle visibility, or export your catalog as JSON. Access is gated by server-side authentication.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleExportJson}
@@ -148,7 +159,29 @@ export default function AdminPage({
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>Restore Defaults</span>
           </button>
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/12 bg-[#10151F] px-3.5 text-xs font-semibold text-[#FDBA74] hover:border-[#F97316]/50 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          )}
         </div>
+      </div>
+
+      <div
+        role="note"
+        className="mt-6 rounded-xl border border-[#38BDF8]/25 bg-[#10151F] px-4 py-3 text-sm leading-relaxed text-[#CBD5E1]"
+      >
+        <strong className="text-[#F8FAFC]">Browser-only storage:</strong> Changes made in Game Studio
+        are saved solely to <code className="font-mono text-xs text-[#38BDF8]">localStorage</code>{' '}
+        in this browser. They <strong className="text-[#F8FAFC]">do not update the public game catalog</strong>{' '}
+        for other visitors. To publish a new game site-wide, export JSON and add it to{' '}
+        <code className="font-mono text-xs text-[#38BDF8]">src/data/defaultGames.ts</code> before
+        redeploying.
       </div>
 
       {feedback && (

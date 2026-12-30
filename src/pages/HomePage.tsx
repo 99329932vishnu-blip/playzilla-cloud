@@ -7,6 +7,7 @@ import {
   type GameDefinition,
 } from '../types/game';
 import GameCard from '../components/GameCard';
+import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
 interface HomePageProps {
   games: GameDefinition[];
@@ -95,22 +96,30 @@ export default function HomePage({
                   </p>
 
                   <div className="mt-7 flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'game', slug: featuredGame.slug })}
-                      className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#22C55E] px-6 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    <a
+                      href={buildPath({ page: 'game', slug: featuredGame.slug })}
+                      onClick={(e) =>
+                        handleInternalLinkClick(
+                          e,
+                          { page: 'game', slug: featuredGame.slug },
+                          onNavigate,
+                        )
+                      }
+                      className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#22C55E] px-6 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors whitespace-nowrap shrink-0"
                     >
                       <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                       <span>Play {featuredGame.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate({ page: 'games', category: 'All' })}
-                      className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/20 bg-[#090C12]/65 px-5 text-sm font-semibold text-[#F8FAFC] hover:border-[#38BDF8]/60 hover:text-[#38BDF8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    </a>
+                    <a
+                      href="/games"
+                      onClick={(e) =>
+                        handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
+                      }
+                      className="inline-flex h-12 items-center gap-2 rounded-lg border border-white/20 bg-[#090C12]/65 px-5 text-sm font-semibold text-[#F8FAFC] hover:border-[#38BDF8]/60 hover:text-[#38BDF8] transition-colors whitespace-nowrap shrink-0"
                     >
                       <span>Browse All Games</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -222,13 +231,15 @@ export default function HomePage({
                   Top browser titles played right now with zero downloads.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'games', category: 'All' })}
-                className="text-sm font-semibold text-[#38BDF8] hover:text-[#7DD3FC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              <a
+                href="/games"
+                onClick={(e) =>
+                  handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
+                }
+                className="text-sm font-semibold text-[#38BDF8] hover:text-[#7DD3FC] transition-colors whitespace-nowrap shrink-0"
               >
                 View All →
-              </button>
+              </a>
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -256,13 +267,15 @@ export default function HomePage({
                   Latest releases across 3D, Racing, Puzzle, and Arcade.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: 'games', category: 'All' })}
-                className="text-sm font-semibold text-[#4ADE80] hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              <a
+                href="/games"
+                onClick={(e) =>
+                  handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
+                }
+                className="text-sm font-semibold text-[#4ADE80] hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
               >
                 Explore Catalog →
-              </button>
+              </a>
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -308,6 +321,41 @@ export default function HomePage({
                 <p className="text-sm leading-relaxed text-[#94A3B8]">
                   Play seamlessly with keyboard shortcuts, mouse dragging, swipe gestures, or touch controls.
                 </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Editorial Portal Overview & Direct Game Guide Links */}
+          <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+            <div className="rounded-xl border border-white/10 bg-[#10151F] p-6 sm:p-8">
+              <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">
+                About PLAYZILLA Browser Games
+              </h2>
+              <p className="mt-3 max-w-[78ch] text-sm leading-relaxed text-[#CBD5E1]">
+                PLAYZILLA is an independent online gaming project created by Vaghela Vishnu. Every built-in title runs directly inside modern desktop and mobile browsers without account sign-ups, app store installs, or heavy downloads. Each game page includes the live playable game along with instructions, desktop and mobile controls, gameplay tips, tested compatibility notes, and FAQs.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <a
+                  href="/about"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
+                  className="font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
+                >
+                  About PLAYZILLA →
+                </a>
+                <a
+                  href="/privacy"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
+                  className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+                >
+                  Privacy Policy
+                </a>
+                <a
+                  href="/contact"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
+                  className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+                >
+                  Contact
+                </a>
               </div>
             </div>
           </section>

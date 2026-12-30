@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Info, Mail, Send, User } from 'lucide-react';
 import type { AppRoute } from '../types/game';
+import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
 interface InfoPageProps {
   onNavigate: (next: AppRoute) => void;
@@ -89,34 +90,34 @@ export function AboutPage({ onNavigate }: InfoPageProps) {
       </section>
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-white/10 pt-8">
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'games', category: 'All' })}
-          className="rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors cursor-pointer"
+        <a
+          href={buildPath({ page: 'games', category: 'All' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)}
+          className="rounded-lg bg-[#22C55E] px-5 py-2.5 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors"
         >
           Explore Games
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'contact' })}
-          className="rounded-lg border border-white/15 px-5 py-2.5 text-sm font-semibold text-[#F1F5F9] hover:border-[#38BDF8]/50 transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'contact' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
+          className="rounded-lg border border-white/15 px-5 py-2.5 text-sm font-semibold text-[#F1F5F9] hover:border-[#38BDF8]/50 transition-colors"
         >
           Contact Us
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'privacy' })}
-          className="px-2 py-2 text-sm text-[#94A3B8] hover:text-[#38BDF8] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'privacy' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
+          className="px-2 py-2 text-sm text-[#94A3B8] hover:text-[#38BDF8] transition-colors"
         >
           Privacy Policy
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'terms' })}
-          className="px-2 py-2 text-sm text-[#94A3B8] hover:text-[#38BDF8] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'terms' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'terms' }, onNavigate)}
+          className="px-2 py-2 text-sm text-[#94A3B8] hover:text-[#38BDF8] transition-colors"
         >
           Terms and Conditions
-        </button>
+        </a>
       </div>
     </div>
   );
@@ -349,6 +350,9 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
               <strong className="text-[#E2E8F0]">Audio mute preference</strong> (<code className="font-mono text-xs text-[#38BDF8]">playzilla_muted_v1</code>)
             </li>
             <li>
+              <strong className="text-[#E2E8F0]">3D graphics &amp; audio settings</strong> (<code className="font-mono text-xs text-[#38BDF8]">playzilla_graphics_quality_v1</code>, <code className="font-mono text-xs text-[#38BDF8]">playzilla_audio_volume_v1</code>, <code className="font-mono text-xs text-[#38BDF8]">playzilla_motion_blur_v1</code>)
+            </li>
+            <li>
               <strong className="text-[#E2E8F0]">Custom and hidden Game Studio catalog entries</strong> (<code className="font-mono text-xs text-[#38BDF8]">playzilla_custom_games_v1</code>, <code className="font-mono text-xs text-[#38BDF8]">playzilla_hidden_games_v1</code>)
             </li>
           </ul>
@@ -361,9 +365,12 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">2. Cookies</h2>
+          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">2. Cookies &amp; Consent Status</h2>
           <p>
-            PLAYZILLA itself does not set first-party tracking, advertising, or preference cookies. Gameplay settings and saved progress rely on browser <code className="font-mono text-xs text-[#38BDF8]">localStorage</code> instead of cookies. Standard web hosting infrastructure or any external website you choose to open through a custom embedded game may use cookies independently under its own policies.
+            PLAYZILLA itself does not currently set first-party tracking, advertising, or preference cookies. Gameplay settings and saved progress rely on browser <code className="font-mono text-xs text-[#38BDF8]">localStorage</code> instead of cookies. Standard web hosting infrastructure or any external website you choose to open through a custom embedded game may use cookies independently under its own policies.
+          </p>
+          <p className="text-[#94A3B8]">
+            <strong className="text-[#E2E8F0]">Cookie consent banner status:</strong> PLAYZILLA does <strong className="text-[#E2E8F0]">not currently have a cookie consent management banner (CMP)</strong> implemented because no first-party or third-party advertising or analytics cookies are currently active on the site.
           </p>
         </section>
 
@@ -374,11 +381,75 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">4. Advertising</h2>
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
+            4. Advertising &amp; Future Google AdSense Disclosures
+          </h2>
           <p>
-            Third-party advertising networks and ad-serving scripts are <strong className="text-[#F8FAFC]">not currently active</strong> on PLAYZILLA. No targeted or personalized ads are displayed by the portal at this time. If advertising is introduced in the future, this Privacy Policy will be updated to clearly disclose any ad partners and cookie practices.
+            Advertising networks and Google AdSense ad-serving scripts are <strong className="text-[#F8FAFC]">not currently installed or active</strong> on PLAYZILLA, and no personalized or non-personalized ads are displayed on the site at this time.
           </p>
+          <p>
+            If PLAYZILLA is approved for and later enables <strong className="text-[#F8FAFC]">Google AdSense</strong> to help keep browser games free, the following practices would apply:
+          </p>
+          <ul className="mt-2 list-disc space-y-2 pl-5 text-[#94A3B8]">
+            <li>
+              <strong className="text-[#E2E8F0]">Third-Party Vendors &amp; Cookies:</strong> Third-party vendors, including Google, use cookies (including advertising cookies) to serve ads based on a user&apos;s prior visits to PLAYZILLA or other websites on the internet.
+            </li>
+            <li>
+              <strong className="text-[#E2E8F0]">Ad Personalization &amp; Data Use:</strong> Google&apos;s use of advertising cookies enables Google and its partners to serve ads to users based on their visit to this site and/or other sites. Learn how Google uses information from sites that use its services at{' '}
+              <a
+                href="https://policies.google.com/technologies/partner-sites"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC]"
+              >
+                policies.google.com/technologies/partner-sites
+              </a>
+              .
+            </li>
+            <li>
+              <strong className="text-[#E2E8F0]">Opting Out of Personalized Advertising:</strong> Users may opt out of personalized advertising by visiting{' '}
+              <a
+                href="https://myadcenter.google.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC]"
+              >
+                Google My Ad Center
+              </a>{' '}
+              or{' '}
+              <a
+                href="https://adssettings.google.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC]"
+              >
+                Google Ads Settings
+              </a>
+              . You can also opt out of some third-party vendors&apos; uses of cookies for personalized advertising by visiting{' '}
+              <a
+                href="https://www.aboutads.info/choices/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC]"
+              >
+                www.aboutads.info/choices
+              </a>
+              .
+            </li>
+          </ul>
+
+          <div className="mt-3 rounded-xl border border-[#38BDF8]/25 bg-[#10151F] p-4 space-y-2">
+            <h3 className="font-display text-base font-bold text-[#F8FAFC]">
+              EEA, UK, and Switzerland Consent Requirements
+            </h3>
+            <p className="text-xs leading-relaxed text-[#CBD5E1]">
+              Before serving Google AdSense ads to visitors in the European Economic Area (EEA), the United Kingdom (UK), or Switzerland, PLAYZILLA must implement a <strong className="text-[#F8FAFC]">Google-certified Consent Management Platform (CMP)</strong> that supports the IAB Europe Transparency &amp; Consent Framework (TCF v2.2) — for example, Google&apos;s built-in Privacy &amp; Messaging CMP available inside Google AdSense — to collect and manage valid user consent for cookies and ad personalization.
+            </p>
+            <p className="text-xs leading-relaxed text-[#94A3B8]">
+              This policy will be updated with the active CMP details, vendor list, and consent withdrawal instructions before advertising is enabled.
+            </p>
+          </div>
         </section>
 
         <section className="space-y-2">
@@ -393,7 +464,7 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
               <strong className="text-[#E2E8F0]">Google Fonts:</strong> PLAYZILLA loads display and body typefaces (<span className="text-[#CBD5E1]">Chakra Petch</span>, <span className="text-[#CBD5E1]">Plus Jakarta Sans</span>, and <span className="text-[#CBD5E1]">JetBrains Mono</span>) from Google Fonts (<code className="font-mono text-xs text-[#38BDF8]">fonts.googleapis.com</code> and <code className="font-mono text-xs text-[#38BDF8]">fonts.gstatic.com</code>). Standard request metadata such as your IP address and browser type may be received by Google when fetching these files.
             </li>
             <li>
-              <strong className="text-[#E2E8F0]">Hosting Infrastructure:</strong> The site is delivered through standard web hosting infrastructure, which may process routine technical request logs (such as IP address, browser user-agent, requested URL, and timestamp) to serve pages reliably and protect against abuse.
+              <strong className="text-[#E2E8F0]">Hosting Infrastructure:</strong> The site is delivered through standard web hosting infrastructure (Cloudflare Workers static hosting), which may process routine technical request logs (such as IP address, browser user-agent, requested URL, and timestamp) to serve pages reliably and protect against abuse.
             </li>
             <li>
               <strong className="text-[#E2E8F0]">Optional External Embedded Games:</strong> If you manually add and launch an external HTML5 game URL using Game Studio, that external page loads inside a sandboxed <code className="font-mono text-xs text-[#38BDF8]">&lt;iframe&gt;</code> and is governed exclusively by the third-party host&apos;s own privacy policy, cookies, and terms.
@@ -418,35 +489,52 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">8. Changes to This Policy</h2>
+          <h2 className="font-display text-xl font-bold text-[#F8FAFC]">8. Contact &amp; Changes to This Policy</h2>
           <p>
-            This Privacy Policy may be updated when new games, technical features, or optional services are added to PLAYZILLA. Any revisions will be posted on this page with an updated &quot;Last updated&quot; date.
+            This Privacy Policy may be updated when new games, technical features, advertising partners, or consent tools are added to PLAYZILLA. Any revisions will be posted on this page with an updated &quot;Last updated&quot; date.
+          </p>
+          <p className="text-[#94A3B8]">
+            For privacy questions, contact founder <strong className="text-[#E2E8F0]">Vaghela Vishnu</strong> at{' '}
+            <a
+              href="mailto:vaghelavishnu0124@gmail.com"
+              className="font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] break-all"
+            >
+              vaghelavishnu0124@gmail.com
+            </a>
+            .
           </p>
         </section>
       </div>
 
       <div className="mt-10 flex flex-wrap gap-4 border-t border-white/10 pt-6 text-sm">
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'terms' })}
-          className="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors cursor-pointer"
+        <a
+          href={buildPath({ page: 'terms' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'terms' }, onNavigate)}
+          className="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
         >
           Terms and Conditions
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'about' })}
-          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'disclaimer' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'disclaimer' }, onNavigate)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+        >
+          Disclaimer
+        </a>
+        <a
+          href={buildPath({ page: 'about' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
         >
           About Us
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'contact' })}
-          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'contact' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
         >
           Contact
-        </button>
+        </a>
       </div>
     </div>
   );
@@ -533,27 +621,27 @@ export function TermsPage({ onNavigate }: InfoPageProps) {
       </div>
 
       <div className="mt-10 flex flex-wrap gap-4 border-t border-white/10 pt-6 text-sm">
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'privacy' })}
-          className="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors cursor-pointer"
+        <a
+          href={buildPath({ page: 'privacy' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
+          className="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
         >
           Privacy Policy
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'about' })}
-          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'about' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
         >
           About Us
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate({ page: 'contact' })}
-          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+        </a>
+        <a
+          href={buildPath({ page: 'contact' })}
+          onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
         >
           Contact
-        </button>
+        </a>
       </div>
     </div>
   );

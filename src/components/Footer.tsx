@@ -1,4 +1,6 @@
+import { DEFAULT_GAMES } from '../data/defaultGames';
 import { GAME_CATEGORIES, type AppRoute } from '../types/game';
+import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
 interface FooterProps {
   onNavigate: (next: AppRoute) => void;
@@ -6,36 +8,59 @@ interface FooterProps {
 
 export default function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="border-t border-white/10 bg-[#0B0F18] mt-20">
+    <footer className="mt-20 border-t border-white/10 bg-[#0B0F18]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
-          <div className="md:col-span-1">
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'home' })}
-              className="font-display text-xl font-bold tracking-wider text-[#F8FAFC] cursor-pointer"
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <a
+              href="/"
+              onClick={(e) => handleInternalLinkClick(e, { page: 'home' }, onNavigate)}
+              className="font-display text-xl font-bold tracking-wider text-[#F8FAFC]"
             >
               PLAY<span className="text-[#22C55E]">ZILLA</span>
-            </button>
+            </a>
             <p className="mt-3 text-sm leading-relaxed text-[#94A3B8]">
               Fast, zero-download browser games powered by WebGL and lightweight HTML5 engines for desktop and mobile play.
             </p>
           </div>
 
           <div>
+            <h3 className="text-sm font-semibold text-[#F1F5F9]">Games</h3>
+            <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
+              {DEFAULT_GAMES.map((game) => {
+                const route: AppRoute = { page: 'game', slug: game.slug };
+                return (
+                  <li key={game.id}>
+                    <a
+                      href={buildPath(route)}
+                      onClick={(e) => handleInternalLinkClick(e, route, onNavigate)}
+                      className="hover:text-[#4ADE80] transition-colors"
+                    >
+                      {game.title}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div>
             <h3 className="text-sm font-semibold text-[#F1F5F9]">Categories</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
-              {GAME_CATEGORIES.map((category) => (
-                <li key={category}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate({ page: 'games', category })}
-                    className="hover:text-[#38BDF8] transition-colors cursor-pointer"
-                  >
-                    {category} Games
-                  </button>
-                </li>
-              ))}
+              {GAME_CATEGORIES.map((category) => {
+                const route: AppRoute = { page: 'games', category };
+                return (
+                  <li key={category}>
+                    <a
+                      href={buildPath(route)}
+                      onClick={(e) => handleInternalLinkClick(e, route, onNavigate)}
+                      className="hover:text-[#38BDF8] transition-colors"
+                    >
+                      {category} Games
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -43,40 +68,31 @@ export default function Footer({ onNavigate }: FooterProps) {
             <h3 className="text-sm font-semibold text-[#F1F5F9]">Portal</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'games', category: 'All' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/games"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   All Games
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'admin' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
-                >
-                  Game Studio (Admin)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'about' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/about"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   About Us
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'contact' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/contact"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Contact
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -85,65 +101,65 @@ export default function Footer({ onNavigate }: FooterProps) {
             <h3 className="text-sm font-semibold text-[#F1F5F9]">Legal</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'privacy' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/privacy"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'terms' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/terms"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'terms' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Terms and Conditions
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'copyright' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/copyright"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'copyright' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Copyright Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'disclaimer' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'disclaimer' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Disclaimer
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'dmca' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/dmca"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'dmca' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Copyright Infringement &amp; DMCA Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate({ page: 'third-party' })}
-                  className="hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                <a
+                  href="/third-party"
+                  onClick={(e) => handleInternalLinkClick(e, { page: 'third-party' }, onNavigate)}
+                  className="hover:text-[#F8FAFC] transition-colors"
                 >
                   Third-Party Content Policy
-                </button>
+                </a>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 PLAYZILLA. All rights reserved.</p>
+          <p>© 2026 PLAYZILLA · Created by Vaghela Vishnu.</p>
           <p>Instant browser gaming · Built for desktop and mobile</p>
         </div>
       </div>
