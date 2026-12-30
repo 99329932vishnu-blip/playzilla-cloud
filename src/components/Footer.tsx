@@ -69,7 +69,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
               <li>
                 <a
-                  href="/games"
+                  href="/games/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -78,7 +78,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/about"
+                  href="/about/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -87,7 +87,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/contact"
+                  href="/contact/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -102,7 +102,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             <ul className="mt-3 space-y-2 text-sm text-[#94A3B8]">
               <li>
                 <a
-                  href="/privacy"
+                  href="/privacy/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -111,7 +111,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/terms"
+                  href="/terms/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'terms' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -120,7 +120,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/copyright"
+                  href="/copyright/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'copyright' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -129,7 +129,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/disclaimer"
+                  href="/disclaimer/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'disclaimer' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -138,7 +138,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/dmca"
+                  href="/dmca/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'dmca' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >
@@ -147,7 +147,7 @@ export default function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <a
-                  href="/third-party"
+                  href="/third-party/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'third-party' }, onNavigate)}
                   className="hover:text-[#F8FAFC] transition-colors"
                 >

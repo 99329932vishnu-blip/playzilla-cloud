@@ -105,7 +105,7 @@ export default defineConfig(() => {
                 'Play Cyber Maze free in your browser. Explore procedurally generated corridors, collect energy shards, evade sentinel drones, grab the golden key, and escape.',
               image: `${origin}/src/assets/images/card_cyber_maze_1798544196945.jpg`,
               summary:
-                'Top-down stealth labyrinth built on HTML5 2D Canvas featuring procedural levels, golden key objectives, and sentinel drone patrols.',
+                'Top-down stealth labyrinth built with a responsive CSS/DOM grid featuring procedural levels, golden key objectives, and sentinel drone patrols.',
             },
             {
               slug: 'hexa-flip',
@@ -189,12 +189,12 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'CollectionPage',
                 'All Browser Games – PLAYZILLA',
-                `${origin}/games`,
+                `${origin}/games/`,
                 'Explore every free 3D, Racing, Adventure, Puzzle, and Arcade browser game on PLAYZILLA with full controls and guides.',
               ),
             },
             ...gameMeta.map((g): StaticRouteSpec => {
-              const canonical = `${origin}/game/${g.slug}`;
+              const canonical = `${origin}/game/${g.slug}/`;
               return {
                 routePath: `game/${g.slug}`,
                 title: g.title,
@@ -227,7 +227,7 @@ export default defineConfig(() => {
                       '@type': 'BreadcrumbList',
                       itemListElement: [
                         { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-                        { '@type': 'ListItem', position: 2, name: 'Games', item: `${origin}/games` },
+                        { '@type': 'ListItem', position: 2, name: 'Games', item: `${origin}/games/` },
                         { '@type': 'ListItem', position: 3, name: g.name, item: canonical },
                       ],
                     },
@@ -247,7 +247,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'About Us – PLAYZILLA',
-                `${origin}/about`,
+                `${origin}/about/`,
                 'Learn about PLAYZILLA, an independent browser gaming project created by Vaghela Vishnu to make online games simple, accessible, and enjoyable.',
               ),
             },
@@ -262,7 +262,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Contact Us – PLAYZILLA',
-                `${origin}/contact`,
+                `${origin}/contact/`,
                 'Contact Vaghela Vishnu for game suggestions, bug reports, performance issues, HTML5 game submissions, or feedback about PLAYZILLA.',
               ),
             },
@@ -278,7 +278,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Privacy Policy – PLAYZILLA',
-                `${origin}/privacy`,
+                `${origin}/privacy/`,
                 'Read how PLAYZILLA handles local browser storage, cookies, analytics, future Google AdSense advertising disclosures, and opt-out options.',
               ),
             },
@@ -294,7 +294,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Terms and Conditions – PLAYZILLA',
-                `${origin}/terms`,
+                `${origin}/terms/`,
                 'Read the Terms and Conditions for using PLAYZILLA, playing browser games, and managing custom game links.',
               ),
             },
@@ -310,7 +310,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Copyright Policy – PLAYZILLA',
-                `${origin}/copyright`,
+                `${origin}/copyright/`,
                 'Learn how PLAYZILLA protects its original branding, logo, design, and content while respecting third-party copyright ownership.',
               ),
             },
@@ -326,7 +326,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Disclaimer – PLAYZILLA',
-                `${origin}/disclaimer`,
+                `${origin}/disclaimer/`,
                 'Read PLAYZILLA’s disclaimer regarding independent platform status, third-party games, availability, compatibility, and gameplay limitations.',
               ),
             },
@@ -341,7 +341,7 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Copyright Infringement & DMCA Policy – PLAYZILLA',
-                `${origin}/dmca`,
+                `${origin}/dmca/`,
                 'Find out how copyright owners can report potentially infringing content on PLAYZILLA by contacting Vaghela Vishnu.',
               ),
             },
@@ -357,14 +357,14 @@ export default defineConfig(() => {
               jsonLd: pageLd(
                 'WebPage',
                 'Third-Party Content Policy – PLAYZILLA',
-                `${origin}/third-party`,
+                `${origin}/third-party/`,
                 'Read how PLAYZILLA handles third-party games, external services, separate licenses, attribution, and developer credits.',
               ),
             },
           ];
 
           for (const route of routes) {
-            const canonical = `${origin}/${route.routePath}`;
+            const canonical = `${origin}/${route.routePath}/`;
             const image = route.image ?? defaultImage;
             const imageAlt = route.imageAlt ?? defaultAlt;
             let html = baseHtml;
@@ -443,7 +443,7 @@ export default defineConfig(() => {
             html = replaceTag(
               html,
               /<div id="root"><\/div>/,
-              `<div id="root"></div><noscript><h1>${escapeAttr(route.heading)}</h1><p>${escapeAttr(route.summary)}</p><p><a href="/">Home</a> · <a href="/games">All Games</a> · <a href="/about">About</a> · <a href="/privacy">Privacy Policy</a></p></noscript>`,
+              `<div id="root"></div><noscript><h1>${escapeAttr(route.heading)}</h1><p>${escapeAttr(route.summary)}</p><p><a href="/">Home</a> · <a href="/games/">All Games</a> · <a href="/about/">About</a> · <a href="/privacy/">Privacy Policy</a></p></noscript>`,
             );
 
             const targetDir = path.join(distDir, route.routePath);

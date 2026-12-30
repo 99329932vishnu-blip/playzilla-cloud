@@ -41,9 +41,9 @@ export const DEFAULT_GAMES: GameDefinition[] = [
     title: 'Turbo Apex',
     tagline: 'High-speed lane overtaking with slipstream boosts and nitro bursts.',
     description:
-      'Weave through dense highway traffic inside a featherweight HTML5 Canvas racer. Chain close near-misses to charge your nitro tank and push your top speed across three distinct racing speeds.',
+      'Weave through dense highway traffic inside a real-time Three.js WebGL racer. Chain close near-misses to charge your nitro tank and push your top speed across three distinct quality presets.',
     category: 'Racing',
-    tags: ['HTML5 Canvas', 'Arcade Racer', 'Nitro'],
+    tags: ['Three.js', 'Arcade Racer', 'Nitro'],
     thumbnail: '/src/assets/images/card_turbo_apex_1798544195758.jpg',
     accent: 'blue',
     sourceType: 'builtin',
@@ -64,7 +64,7 @@ export const DEFAULT_GAMES: GameDefinition[] = [
     isNew: true,
     releaseDate: '2026-12-14',
     deviceSupport: 'Desktop & Mobile',
-    engineLabel: 'HTML5 2D Canvas',
+    engineLabel: 'Three.js WebGL',
   },
   {
     id: 'cyber-maze',
@@ -94,7 +94,7 @@ export const DEFAULT_GAMES: GameDefinition[] = [
     isNew: false,
     releaseDate: '2026-11-28',
     deviceSupport: 'Desktop & Mobile',
-    engineLabel: 'HTML5 2D Canvas',
+    engineLabel: 'CSS/DOM Grid',
   },
   {
     id: 'hexa-flip',

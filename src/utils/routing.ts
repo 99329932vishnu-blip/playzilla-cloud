@@ -44,28 +44,28 @@ export function buildPath(route: AppRoute): string {
       if (route.category && route.category !== 'All') params.set('category', route.category);
       if (route.query) params.set('q', route.query);
       const qs = params.toString();
-      return qs ? `/games?${qs}` : '/games';
+      return qs ? `/games/?${qs}` : '/games/';
     }
     case 'game':
-      return `/game/${encodeURIComponent(route.slug)}`;
+      return `/game/${encodeURIComponent(route.slug)}/`;
     case 'admin':
       return '/admin';
     case 'about':
-      return '/about';
+      return '/about/';
     case 'contact':
-      return '/contact';
+      return '/contact/';
     case 'privacy':
-      return '/privacy';
+      return '/privacy/';
     case 'terms':
-      return '/terms';
+      return '/terms/';
     case 'copyright':
-      return '/copyright';
+      return '/copyright/';
     case 'disclaimer':
-      return '/disclaimer';
+      return '/disclaimer/';
     case 'dmca':
-      return '/dmca';
+      return '/dmca/';
     case 'third-party':
-      return '/third-party';
+      return '/third-party/';
   }
 }
 
@@ -74,27 +74,27 @@ export function buildCanonicalUrl(route: AppRoute): string {
     case 'home':
       return `${SITE_ORIGIN}/`;
     case 'games':
-      return `${SITE_ORIGIN}/games`;
+      return `${SITE_ORIGIN}/games/`;
     case 'game':
-      return `${SITE_ORIGIN}/game/${encodeURIComponent(route.slug)}`;
+      return `${SITE_ORIGIN}/game/${encodeURIComponent(route.slug)}/`;
     case 'admin':
       return `${SITE_ORIGIN}/admin`;
     case 'about':
-      return `${SITE_ORIGIN}/about`;
+      return `${SITE_ORIGIN}/about/`;
     case 'contact':
-      return `${SITE_ORIGIN}/contact`;
+      return `${SITE_ORIGIN}/contact/`;
     case 'privacy':
-      return `${SITE_ORIGIN}/privacy`;
+      return `${SITE_ORIGIN}/privacy/`;
     case 'terms':
-      return `${SITE_ORIGIN}/terms`;
+      return `${SITE_ORIGIN}/terms/`;
     case 'copyright':
-      return `${SITE_ORIGIN}/copyright`;
+      return `${SITE_ORIGIN}/copyright/`;
     case 'disclaimer':
-      return `${SITE_ORIGIN}/disclaimer`;
+      return `${SITE_ORIGIN}/disclaimer/`;
     case 'dmca':
-      return `${SITE_ORIGIN}/dmca`;
+      return `${SITE_ORIGIN}/dmca/`;
     case 'third-party':
-      return `${SITE_ORIGIN}/third-party`;
+      return `${SITE_ORIGIN}/third-party/`;
   }
 }
 

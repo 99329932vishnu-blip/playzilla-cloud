@@ -15,7 +15,7 @@ Based on internal inspection of the source files below, all six games appear to 
 | Game | Source Location | Rendering & Audio | Audit Notes |
 | :--- | :--- | :--- | :--- |
 | **Neon Drift 3D** | `src/games/neon-drift-3d/` (`NeonDriftGame.tsx`, `models.ts`, `textures.ts`) | Three.js WebGL primitives, procedural `CanvasTexture`s, Web Audio API (`src/utils/audio.ts`) | Uses MIT-licensed `three` including `RoomEnvironment.js` (header references Google's `model-viewer` `EnvironmentScene.ts`). |
-| **Turbo Apex** | `src/games/turbo-apex/TurboApexGame.tsx` | HTML5 2D Canvas shapes, Web Audio API | Implements classic top-down lane-dodging arcade mechanics. |
+| **Turbo Apex** | `src/games/turbo-apex/TurboApexGame.tsx` | Three.js WebGL primitives, procedural `CanvasTexture`s, Web Audio API | Uses MIT-licensed `three` including `RoomEnvironment.js` (header references Google's `model-viewer` `EnvironmentScene.ts`). |
 | **Cyber Maze** | `src/games/cyber-maze/CyberMazeGame.tsx` | CSS/DOM grid, Web Audio API | Randomized recursive backtracker maze generation with key/portal gameplay. |
 | **Hexa Flip** | `src/games/hexa-flip/HexaFlipGame.tsx` | CSS/DOM button grid, Web Audio API | Implements orthogonal toggle puzzle mechanics similar to the classic *Lights Out* concept; do not use third-party trademarks in marketing. |
 | **Star Breaker** | `src/games/star-breaker/StarBreakerGame.tsx` | HTML5 2D Canvas shapes, Web Audio API | Implements classic brick-breaker paddle/ball arcade mechanics; do not use third-party trademarks in marketing. |

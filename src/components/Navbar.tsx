@@ -104,7 +104,7 @@ export default function Navbar({ route, onNavigate }: NavbarProps) {
               </a>
             ))}
             <a
-              href="/contact"
+              href="/contact/"
               onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, navigateAndClose)}
               className="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-[#94A3B8] hover:bg-white/5"
             >

@@ -450,6 +450,81 @@ async function fetchAdminSpaShell(request: Request, env: WorkerEnv, origin: stri
   );
 }
 
+function applyPublicSecurityHeaders(headers: Headers): void {
+  if (!headers.has('X-Content-Type-Options')) {
+    headers.set('X-Content-Type-Options', 'nosniff');
+  }
+  if (!headers.has('Referrer-Policy')) {
+    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
+  if (!headers.has('X-Frame-Options')) {
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+  }
+  if (!headers.has('Permissions-Policy')) {
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  }
+  if (!headers.has('Strict-Transport-Security')) {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+}
+
+function buildNotFoundTextResponse(): Response {
+  const headers = new Headers({
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+  applyPublicSecurityHeaders(headers);
+  return new Response('Not Found', { status: 404, headers });
+}
+
+function buildNotFoundHtmlResponse(isGameRoute: boolean): Response {
+  const heading = isGameRoute ? 'Game Not Found' : 'Page Not Found';
+  const message = isGameRoute
+    ? 'This game does not exist or may have been removed from the public PLAYZILLA catalog.'
+    : 'The page you requested could not be found on PLAYZILLA.';
+  const html = `<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 ${heading} – PLAYZILLA</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090C12;color:#F1F5F9;font-family:system-ui,-apple-system,sans-serif;padding:24px;box-sizing:border-box}
+      main{max-width:480px;width:100%;text-align:center;background:#10151F;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:36px 28px}
+      .code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:14px;font-weight:700;color:#4ADE80;letter-spacing:.08em}
+      h1{margin:10px 0 12px;font-size:28px;color:#F8FAFC}
+      p{margin:0 0 24px;font-size:14px;line-height:1.6;color:#94A3B8}
+      .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+      a{display:inline-block;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none}
+      .primary{background:#22C55E;color:#052E16}
+      .secondary{border:1px solid rgba(255,255,255,.18);color:#F1F5F9}
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="code">HTTP 404</div>
+      <h1>${heading}</h1>
+      <p>${message}</p>
+      <div class="actions">
+        <a class="primary" href="/">Return Home</a>
+        <a class="secondary" href="/games/">Browse All Games</a>
+      </div>
+    </main>
+  </body>
+</html>`;
+
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+  applyPublicSecurityHeaders(headers);
+  return new Response(html, { status: 404, headers });
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -466,6 +541,33 @@ export default {
       return fetchAdminSpaShell(request, env, url.origin);
     }
 
-    return env.ASSETS.fetch(request);
+    // No AdSense publisher ID is configured yet; never serve HTML 200 or fake ads.txt.
+    if (lowerPath === '/ads.txt') {
+      return buildNotFoundTextResponse();
+    }
+
+    const assetResponse = await env.ASSETS.fetch(request);
+    if (assetResponse.status === 404) {
+      const accept = request.headers.get('accept') || '';
+      const looksLikeStaticAsset =
+        lowerPath.startsWith('/assets/') ||
+        lowerPath.startsWith('/src/') ||
+        /\.[a-z0-9]{1,8}$/i.test(lowerPath);
+      if (looksLikeStaticAsset && !accept.includes('text/html')) {
+        return buildNotFoundTextResponse();
+      }
+      if (looksLikeStaticAsset && !lowerPath.endsWith('.html')) {
+        return buildNotFoundTextResponse();
+      }
+      return buildNotFoundHtmlResponse(lowerPath.startsWith('/game/'));
+    }
+
+    const headers = new Headers(assetResponse.headers);
+    applyPublicSecurityHeaders(headers);
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers,
+    });
   },
 };

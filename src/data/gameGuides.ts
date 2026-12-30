@@ -153,7 +153,7 @@ export const GAME_GUIDES: Record<string, GameGuideContent> = {
     seoDescription:
       'Play Cyber Maze free in your browser. Explore procedurally generated corridors, collect energy shards, evade sentinel drones, grab the golden key, and escape.',
     introduction: [
-      'Cyber Maze is a top-down stealth and exploration game built on lightweight HTML5 2D Canvas. Every sector generates a fresh maze layout of slate corridors, forcing you to read pathways dynamically instead of memorizing a fixed solution.',
+      'Cyber Maze is a top-down stealth and exploration game built with a lightweight CSS/DOM grid. Every sector generates a fresh maze layout of slate corridors, forcing you to read pathways dynamically instead of memorizing a fixed solution.',
       'Your task mixes calm spatial navigation with alertness: gather optional energy shards for extra score, locate the golden access key, and steer clear of patrolling red sentinel drones before slipping through the unlocked emerald exit portal.',
     ],
     objectives: [
@@ -178,7 +178,7 @@ export const GAME_GUIDES: Record<string, GameGuideContent> = {
       'If a sector layout feels overly tight or you want a fresh run, press R to regenerate cleanly.',
     ],
     compatibility: {
-      engine: 'HTML5 2D Canvas',
+      engine: 'CSS/DOM Grid',
       testedDesktop: 'Verified in Chromium at 1280×800 with keyboard movement and zero console errors.',
       testedMobile: 'Verified in Chromium mobile viewport at 390×844 with responsive scaling and zero horizontal overflow.',
       notes: 'Runs smoothly on virtually any modern desktop or mobile browser without requiring WebGL or dedicated graphics hardware.',
@@ -197,7 +197,7 @@ export const GAME_GUIDES: Record<string, GameGuideContent> = {
       {
         question: 'Does Cyber Maze work well on older phones or Chromebooks?',
         answer:
-          'Yes. Because it renders with standard HTML5 2D Canvas instead of heavy 3D shaders, it stays responsive on low-end laptops, tablets, and phones.',
+          'Yes. Because it renders with a lightweight CSS/DOM grid instead of heavy 3D shaders, it stays responsive on low-end laptops, tablets, and phones.',
       },
     ],
   },

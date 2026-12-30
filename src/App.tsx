@@ -210,7 +210,7 @@ export default function App() {
               This game may have been hidden or removed from the catalog.
             </p>
             <a
-              href="/games"
+              href="/games/"
               onClick={(e) => {
                 e.preventDefault();
                 navigate({ page: 'games', category: 'All' });

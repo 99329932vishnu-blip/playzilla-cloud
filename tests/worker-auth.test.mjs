@@ -239,6 +239,94 @@ async function run() {
     }
   });
 
+  const strictMockAssets = {
+    async fetch(input) {
+      const req = input instanceof Request ? input : new Request(String(input));
+      const url = new URL(req.url);
+      if (url.pathname === '/index.html') {
+        return new Response(null, { status: 307, headers: { Location: '/' } });
+      }
+      const validPaths = new Set([
+        '/',
+        '/games/',
+        '/game/neon-drift-3d/',
+        '/game/turbo-apex/',
+        '/game/cyber-maze/',
+        '/game/hexa-flip/',
+        '/game/star-breaker/',
+        '/game/pulse-jump/',
+        '/about/',
+        '/contact/',
+        '/privacy/',
+        '/terms/',
+        '/copyright/',
+        '/disclaimer/',
+        '/dmca/',
+        '/third-party/',
+        '/robots.txt',
+        '/sitemap.xml',
+      ]);
+      if (validPaths.has(url.pathname)) {
+        return new Response('<html><body>ok</body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        });
+      }
+      return new Response('Not Found', { status: 404 });
+    },
+  };
+  const strictEnv = { ...configuredEnv, ASSETS: strictMockAssets };
+
+  await check('14. Valid public trailing-slash routes return 200 OK with public security headers', async () => {
+    for (const p of ['/', '/games/', '/game/neon-drift-3d/', '/game/turbo-apex/', '/game/cyber-maze/', '/about/', '/privacy/']) {
+      const res = await worker.fetch(new Request(`${origin}${p}`), strictEnv);
+      assert.equal(res.status, 200, `${p} returned ${res.status}`);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+      assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+      assert.ok(res.headers.get('permissions-policy'));
+      assert.ok((res.headers.get('strict-transport-security') || '').includes('max-age=31536000'));
+    }
+  });
+
+  await check('15. /ads.txt returns genuine 404 text/plain with noindex and no-store', async () => {
+    const res = await worker.fetch(new Request(`${origin}/ads.txt`), strictEnv);
+    const body = await res.text();
+    assert.equal(res.status, 404);
+    assert.ok((res.headers.get('content-type') || '').includes('text/plain'));
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(body.includes('google.com'), false);
+    assert.equal(body.includes('pub-'), false);
+  });
+
+  await check('16. Unknown public routes return genuine 404 HTML with noindex', async () => {
+    const res = await worker.fetch(new Request(`${origin}/does-not-exist/`), strictEnv);
+    const body = await res.text();
+    assert.equal(res.status, 404);
+    assert.ok((res.headers.get('content-type') || '').includes('text/html'));
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.ok(body.includes('name="robots" content="noindex, nofollow"'));
+    assert.ok(body.includes('Page Not Found'));
+    assert.ok(body.includes('href="/games/"'));
+  });
+
+  await check('17. Nonexistent /game/<slug>/ route returns genuine 404 Game Not Found', async () => {
+    const res = await worker.fetch(new Request(`${origin}/game/nonexistent-game/`), strictEnv);
+    const body = await res.text();
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.ok(body.includes('Game Not Found'));
+  });
+
+  await check('18. Missing static asset returns 404 text/plain instead of HTML', async () => {
+    const res = await worker.fetch(new Request(`${origin}/assets/missing-bundle.js`), strictEnv);
+    assert.equal(res.status, 404);
+    assert.ok((res.headers.get('content-type') || '').includes('text/plain'));
+  });
+
   console.log(`\nALL ${passed}/${passed} WORKER AUTH TESTS PASSED`);
 }
 

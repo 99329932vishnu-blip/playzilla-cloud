@@ -111,7 +111,7 @@ export default function HomePage({
                       <span>Play {featuredGame.title}</span>
                     </a>
                     <a
-                      href="/games"
+                      href="/games/"
                       onClick={(e) =>
                         handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
                       }
@@ -232,7 +232,7 @@ export default function HomePage({
                 </p>
               </div>
               <a
-                href="/games"
+                href="/games/"
                 onClick={(e) =>
                   handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
                 }
@@ -268,7 +268,7 @@ export default function HomePage({
                 </p>
               </div>
               <a
-                href="/games"
+                href="/games/"
                 onClick={(e) =>
                   handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
                 }
@@ -336,21 +336,21 @@ export default function HomePage({
               </p>
               <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 <a
-                  href="/about"
+                  href="/about/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'about' }, onNavigate)}
                   className="font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
                 >
                   About PLAYZILLA →
                 </a>
                 <a
-                  href="/privacy"
+                  href="/privacy/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'privacy' }, onNavigate)}
                   className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
                 >
                   Privacy Policy
                 </a>
                 <a
-                  href="/contact"
+                  href="/contact/"
                   onClick={(e) => handleInternalLinkClick(e, { page: 'contact' }, onNavigate)}
                   className="text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
                 >
