@@ -10,10 +10,30 @@ import {
   Play,
   RotateCcw,
   Shield,
+  Volume2,
+  VolumeX,
   Zap,
 } from 'lucide-react';
 import type { PlayableGameProps } from '../../types/game';
-import { gameAudio } from '../../utils/audio';
+import {
+  QUALITY_PRESETS,
+  createAmbientDustField,
+  createCinematicPipeline,
+  createDirtTextureSet,
+  createSoftParticleTexture,
+  createSteelTextureSet,
+  createSurfaceParticleEmitter,
+  createWaterSystem,
+  detectSoftwareGl,
+  loadAudioVolume,
+  loadGraphicsQuality,
+  loadMotionBlurEnabled,
+  saveAudioVolume,
+  saveGraphicsQuality,
+  saveMotionBlurEnabled,
+  type GraphicsQuality,
+} from '../shared/graphics';
+import { SpatialAudioEngine, type SurfaceMaterialSound } from '../shared/spatialAudio';
 import {
   createBarrierObstacle,
   createEnergyCell,
@@ -30,10 +50,11 @@ import {
   createHazardStripeTexture,
   createRoadTexture,
 } from './textures';
+import { createCityEnvironment } from './city';
 
 type RunState = 'MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
-type QualityMode = 'balanced' | 'high';
 type ObstacleKind = 'pylon' | 'barrier' | 'overhead' | 'sweeper';
+type ZoneKind = 'mitti' | 'paani';
 
 interface ObstacleEntity {
   kind: ObstacleKind;
@@ -43,6 +64,7 @@ interface ObstacleEntity {
   z: number;
   sweepPhase: number;
   hitChecked: boolean;
+  passedAudio: boolean;
 }
 
 interface PickupEntity {
@@ -51,6 +73,14 @@ interface PickupEntity {
   mesh: THREE.Group;
   z: number;
   collected: boolean;
+}
+
+interface SurfaceZone {
+  kind: ZoneKind;
+  mesh: THREE.Mesh;
+  z: number;
+  length: number;
+  audioCooldown: number;
 }
 
 interface SparkParticle {
@@ -71,25 +101,6 @@ const GRAVITY = 38;
 const JUMP_VELOCITY = 13.8;
 const SLIDE_DURATION = 0.62;
 
-// Reusable scratch objects outside animation loop (zero per-frame GC)
-const _dummy = new THREE.Object3D();
-const _tint = new THREE.Color();
-
-function detectSoftwareGl(): boolean {
-  try {
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const rendererStr = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(rendererStr);
-  } catch {
-    return true;
-  }
-}
-
 export default function NeonDriftGame({
   onScoreChange,
   onGameOver,
@@ -102,14 +113,21 @@ export default function NeonDriftGame({
   const [cells, setCells] = useState(0);
   const [speedKmh, setSpeedKmh] = useState(140);
   const [hasShield, setHasShield] = useState(false);
-  const [quality, setQuality] = useState<QualityMode>('balanced');
+  const [quality, setQuality] = useState<GraphicsQuality>(() =>
+    loadGraphicsQuality(typeof window !== 'undefined' ? detectSoftwareGl() : false),
+  );
+  const [volume, setVolume] = useState<number>(() => loadAudioVolume());
+  const [motionBlur, setMotionBlur] = useState<boolean>(() => loadMotionBlurEnabled());
+  const [postFxActive, setPostFxActive] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
 
   // Refs synced for the render loop without re-initializing WebGL
   const runStateRef = useRef<RunState>('MENU');
   const mutedRef = useRef(muted);
-  const qualityRef = useRef<QualityMode>(quality);
+  const volumeRef = useRef(volume);
+  const qualityRef = useRef<GraphicsQuality>(quality);
+  const motionBlurRef = useRef<boolean>(motionBlur);
   const onScoreChangeRef = useRef(onScoreChange);
   const onGameOverRef = useRef(onGameOver);
   const controlsApiRef = useRef<{
@@ -119,6 +137,7 @@ export default function NeonDriftGame({
     startRun: () => void;
     togglePause: () => void;
     applyQuality: () => void;
+    syncAudio: () => void;
   } | null>(null);
 
   useEffect(() => {
@@ -127,12 +146,26 @@ export default function NeonDriftGame({
 
   useEffect(() => {
     mutedRef.current = muted;
+    controlsApiRef.current?.syncAudio();
   }, [muted]);
 
   useEffect(() => {
+    volumeRef.current = volume;
+    saveAudioVolume(volume);
+    controlsApiRef.current?.syncAudio();
+  }, [volume]);
+
+  useEffect(() => {
     qualityRef.current = quality;
+    saveGraphicsQuality(quality);
     controlsApiRef.current?.applyQuality();
   }, [quality]);
+
+  useEffect(() => {
+    motionBlurRef.current = motionBlur;
+    saveMotionBlurEnabled(motionBlur);
+    controlsApiRef.current?.applyQuality();
+  }, [motionBlur]);
 
   useEffect(() => {
     onScoreChangeRef.current = onScoreChange;
@@ -147,6 +180,7 @@ export default function NeonDriftGame({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareGl();
+    const audio = new SpatialAudioEngine(volumeRef.current, mutedRef.current);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -155,17 +189,19 @@ export default function NeonDriftGame({
         powerPreference: 'high-performance',
       });
     } catch {
+      audio.dispose();
       setWebglError('WebGL is unavailable on this browser or device.');
       return;
     }
 
+    const initialPreset = QUALITY_PRESETS[qualityRef.current];
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 0.88;
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, qualityRef.current === 'high' ? 2 : 1.5),
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, initialPreset.pixelRatioCap),
     );
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !isSoftwareGl && initialPreset.shadowsEnabled;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -182,22 +218,22 @@ export default function NeonDriftGame({
     renderer.domElement.addEventListener('webglcontextlost', onLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', onRestored, false);
 
-    // Scene & horizon-matched fog
+    // Scene & horizon-matched atmospheric fog
     const scene = new THREE.Scene();
-    const skyColor = new THREE.Color(0x0b1220);
+    const skyColor = new THREE.Color(0x08101c);
     scene.background = skyColor;
-    scene.fog = new THREE.FogExp2(0x0b1220, 0.0155);
+    scene.fog = new THREE.FogExp2(0x08101c, 0.0112);
 
     const camera = new THREE.PerspectiveCamera(
-      62,
+      64,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.1,
-      190,
+      240,
     );
-    camera.position.set(0, 4.45, 7.6);
-    camera.lookAt(0, 1.35, -14);
+    camera.position.set(0, 3.15, 8.2);
+    camera.lookAt(0, 2.05, -16);
 
-    // Studio environment reflections for metallic hull & canopy
+    // Studio environment reflections for steel, water & clearcoat canopy
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
@@ -205,111 +241,166 @@ export default function NeonDriftGame({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Warm/cool 3-point lighting rig
-    const hemi = new THREE.HemisphereLight(0x8bc7ff, 0x111a26, 0.9);
+    // Dynamic lighting rig (balanced warm key + cool sky/ground hemi + subtle electric rim + soft engine point light)
+    const hemi = new THREE.HemisphereLight(0x88b8e6, 0x32251a, 0.66);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.1);
-    keyLight.position.set(10, 18, 12);
-    if (!isSoftwareGl) {
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 2;
-      keyLight.shadow.camera.far = 60;
-      keyLight.shadow.camera.left = -12;
-      keyLight.shadow.camera.right = 12;
-      keyLight.shadow.camera.top = 18;
-      keyLight.shadow.camera.bottom = -18;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.02;
-    }
+    const keyLight = new THREE.DirectionalLight(0xf3dfc2, 1.48);
+    keyLight.position.set(12, 20, 12);
+    keyLight.castShadow = !isSoftwareGl && initialPreset.shadowsEnabled;
+    keyLight.shadow.mapSize.set(
+      Math.max(512, initialPreset.shadowMapSize || 1024),
+      Math.max(512, initialPreset.shadowMapSize || 1024),
+    );
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 64;
+    keyLight.shadow.camera.left = -13;
+    keyLight.shadow.camera.right = 13;
+    keyLight.shadow.camera.top = 20;
+    keyLight.shadow.camera.bottom = -20;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
-    rimLight.position.set(-9, 8, -20);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.78);
+    rimLight.position.set(-10, 9, -22);
     scene.add(rimLight);
 
-    // Procedural textures & shared materials
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const engineLight = new THREE.PointLight(0x38bdf8, 1.55, 8.5, 2);
+    engineLight.position.set(0, 0.85, 1.8);
+    scene.add(engineLight);
+
+    // Procedural textures & realistic PBR material sets: STEEL, MITTI (dirt), PAANI (water)
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     const roadTex = createRoadTexture(maxAniso);
     const hazardTex = createHazardStripeTexture(maxAniso);
     const shadowTex = createContactShadowTexture();
-    const mats = createSharedMaterials(hazardTex, shadowTex);
+    const steelTex = createSteelTextureSet(maxAniso, 1, 6);
+    const dirtTex = createDirtTextureSet(maxAniso, 2, 26);
+    const waterSys = createWaterSystem(maxAniso, 0x0b5070, 0.92, 6, 18);
+    const particleTex = createSoftParticleTexture();
+    const mats = createSharedMaterials(hazardTex, shadowTex, steelTex);
 
     // Endless highway deck
     const roadGeo = new THREE.PlaneGeometry(TRACK_WIDTH, 160);
     roadGeo.rotateX(-Math.PI / 2);
     const roadMat = new THREE.MeshStandardMaterial({
       map: roadTex,
-      roughness: 0.62,
-      metalness: 0.28,
+      roughness: 0.68,
+      metalness: 0.2,
+      envMapIntensity: initialPreset.envMapIntensity * 0.62,
     });
     const roadMesh = new THREE.Mesh(roadGeo, roadMat);
     roadMesh.position.set(0, 0, -56);
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
-    // Side structural barriers along highway edge
-    const railGeo = new THREE.BoxGeometry(0.45, 0.56, 160);
+    // Brushed STEEL structural guard rails along highway edge
+    const railGeo = new THREE.BoxGeometry(0.46, 0.58, 160);
     const railL = new THREE.Mesh(railGeo, mats.hullSlate);
-    railL.position.set(-TRACK_WIDTH / 2 - 0.22, 0.28, -56);
+    railL.position.set(-TRACK_WIDTH / 2 - 0.23, 0.29, -56);
+    railL.receiveShadow = true;
     scene.add(railL);
     const railR = new THREE.Mesh(railGeo, mats.hullSlate);
-    railR.position.set(TRACK_WIDTH / 2 + 0.22, 0.28, -56);
+    railR.position.set(TRACK_WIDTH / 2 + 0.23, 0.29, -56);
+    railR.receiveShadow = true;
     scene.add(railR);
 
-    const stripGeo = new THREE.BoxGeometry(0.14, 0.14, 160);
+    const railCapGeo = new THREE.BoxGeometry(0.56, 0.08, 160);
+    const railCapL = new THREE.Mesh(railCapGeo, mats.metalTrim);
+    railCapL.position.set(-TRACK_WIDTH / 2 - 0.23, 0.61, -56);
+    scene.add(railCapL);
+    const railCapR = new THREE.Mesh(railCapGeo, mats.metalTrim);
+    railCapR.position.set(TRACK_WIDTH / 2 + 0.23, 0.61, -56);
+    scene.add(railCapR);
+
+    const stripGeo = new THREE.BoxGeometry(0.12, 0.12, 160);
     const stripL = new THREE.Mesh(stripGeo, mats.glowGreen);
-    stripL.position.set(-TRACK_WIDTH / 2 - 0.02, 0.6, -56);
+    stripL.position.set(-TRACK_WIDTH / 2 + 0.03, 0.58, -56);
     scene.add(stripL);
     const stripR = new THREE.Mesh(stripGeo, mats.glowBlue);
-    stripR.position.set(TRACK_WIDTH / 2 + 0.02, 0.6, -56);
+    stripR.position.set(TRACK_WIDTH / 2 - 0.03, 0.58, -56);
     scene.add(stripR);
 
-    // Extended lower city ground plane so world never ends in an abrupt cutout
-    const groundGeo = new THREE.PlaneGeometry(360, 260);
-    groundGeo.rotateX(-Math.PI / 2);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x070b12,
+    // MITTI (Dirt) flanking embankments bordering both sides of the elevated skyway
+    const dirtShoulderMat = new THREE.MeshStandardMaterial({
+      color: 0x9c7958,
+      map: dirtTex.map,
+      roughnessMap: dirtTex.roughnessMap,
+      bumpMap: dirtTex.bumpMap,
+      bumpScale: 0.12,
       roughness: 0.94,
-      metalness: 0.08,
+      metalness: 0.04,
+      envMapIntensity: 0.35,
     });
-    const lowerGround = new THREE.Mesh(groundGeo, groundMat);
-    lowerGround.position.set(0, -14, -75);
-    scene.add(lowerGround);
+    const embankmentGeo = new THREE.BoxGeometry(7.2, 1.4, 175);
+    const bankL = new THREE.Mesh(embankmentGeo, dirtShoulderMat);
+    bankL.position.set(-TRACK_WIDTH / 2 - 4.05, -0.78, -56);
+    bankL.receiveShadow = true;
+    scene.add(bankL);
+    const bankR = new THREE.Mesh(embankmentGeo, dirtShoulderMat);
+    bankR.position.set(TRACK_WIDTH / 2 + 4.05, -0.78, -56);
+    bankR.receiveShadow = true;
+    scene.add(bankR);
 
-    // Distant skyline monoliths via InstancedMesh for low draw-call count
-    const towerCount = 44;
-    const towerGeo = new THREE.BoxGeometry(1, 1, 1);
-    const towerMat = new THREE.MeshStandardMaterial({
-      color: 0x131e30,
-      roughness: 0.72,
-      metalness: 0.35,
+    // PAANI (Water) animated reflective basins stretching beneath & beyond the skyway embankments
+    const waterGeo = new THREE.PlaneGeometry(340, 260, 24, 24);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterPlane = new THREE.Mesh(waterGeo, waterSys.material);
+    waterPlane.position.set(0, -1.65, -75);
+    waterPlane.receiveShadow = true;
+    scene.add(waterPlane);
+
+    // Rolling interactive track surface zones (MITTI dirt strips & PAANI shallow water crossings)
+    const dirtZoneMat = new THREE.MeshStandardMaterial({
+      color: 0x8f6b47,
+      map: dirtTex.map,
+      roughnessMap: dirtTex.roughnessMap,
+      bumpMap: dirtTex.bumpMap,
+      bumpScale: 0.08,
+      roughness: 0.95,
+      metalness: 0.03,
+      transparent: true,
+      opacity: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
     });
-    const towers = new THREE.InstancedMesh(towerGeo, towerMat, towerCount);
-    const towerData: { x: number; w: number; h: number; d: number; z: number }[] = [];
-    for (let i = 0; i < towerCount; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (TRACK_WIDTH / 2 + 9 + ((i * 11) % 34));
-      const w = 3.5 + (i % 5) * 1.4;
-      const h = 14 + ((i * 17) % 32);
-      const d = 3.5 + (i % 4) * 1.5;
-      const z = -((i / towerCount) * 140) + 12;
-      towerData.push({ x, w, h, d, z });
-      _dummy.position.set(x, -14 + h / 2, z);
-      _dummy.scale.set(w, h, d);
-      _dummy.rotation.set(0, 0, 0);
-      _dummy.updateMatrix();
-      towers.setMatrixAt(i, _dummy.matrix);
-      _tint.setHex(i % 3 === 0 ? 0x18263b : i % 3 === 1 ? 0x111a28 : 0x1d2b40);
-      towers.setColorAt(i, _tint);
+    const waterZoneMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: waterSys.map,
+      bumpMap: waterSys.bumpMap,
+      bumpScale: 0.14,
+      metalness: 0.1,
+      roughness: 0.28,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.24,
+      transparent: true,
+      opacity: 0.66,
+      envMapIntensity: 0.3,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+
+    const surfaceZones: SurfaceZone[] = [];
+    const zoneSpacing = 38;
+    for (let i = 0; i < 4; i++) {
+      const kind: ZoneKind = i % 2 === 0 ? 'mitti' : 'paani';
+      const length = kind === 'mitti' ? 14 : 12;
+      const geo = new THREE.PlaneGeometry(TRACK_WIDTH - 0.5, length);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, kind === 'mitti' ? dirtZoneMat : waterZoneMat);
+      const z = -22 - i * zoneSpacing;
+      mesh.position.set(0, 0.015, z);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      surfaceZones.push({ kind, mesh, z, length, audioCooldown: 0 });
     }
-    towers.instanceMatrix.needsUpdate = true;
-    if (towers.instanceColor) towers.instanceColor.needsUpdate = true;
-    towers.frustumCulled = false;
-    scene.add(towers);
 
-    // Repeating overhead gantry arches for motion cues
+    // Procedural PBR futuristic night city skyscrapers + distant skyline silhouettes
+    const city = createCityEnvironment(TRACK_WIDTH, maxAniso, initialPreset);
+    scene.add(city.group);
+
+    // Repeating overhead brushed-STEEL gantry arches with toggleable volumetric light shafts
     const arches: THREE.Group[] = [];
     const archSpacing = 28;
     for (let i = 0; i < 5; i++) {
@@ -323,7 +414,17 @@ export default function NeonDriftGame({
     const player = createPlayerCraft(mats);
     scene.add(player.root);
 
-    // Pooled spark particles
+    // Atmospheric dust + MITTI dirt plume + PAANI water spray emitters
+    const ambientDust = createAmbientDustField(220, particleTex, 18, 0.4, 8.5, 110, 0xcbe8ff, 0.22, 0.3);
+    scene.add(ambientDust.points);
+
+    const dirtEmitter = createSurfaceParticleEmitter(140, particleTex, 0xc4a47c, 0.56, 0.52, false);
+    scene.add(dirtEmitter.points);
+
+    const waterEmitter = createSurfaceParticleEmitter(140, particleTex, 0xb8f0ff, 0.34, 0.65, true);
+    scene.add(waterEmitter.points);
+
+    // Pooled spark particles for steel impacts & pickups
     const sparkGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
     const sparkPool: SparkParticle[] = [];
     for (let i = 0; i < 24; i++) {
@@ -332,6 +433,19 @@ export default function NeonDriftGame({
       scene.add(mesh);
       sparkPool.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4 });
     }
+
+    // Post-processing pipeline (auto-skips on LOW or software WebGL)
+    const pipeline = createCinematicPipeline(
+      renderer,
+      scene,
+      camera,
+      Math.max(1, container.clientWidth),
+      Math.max(1, container.clientHeight),
+      qualityRef.current,
+      motionBlurRef.current,
+      isSoftwareGl,
+    );
+    setPostFxActive(pipeline.isPostProcessingActive());
 
     // Active gameplay state
     const obstacles: ObstacleEntity[] = [];
@@ -344,6 +458,7 @@ export default function NeonDriftGame({
     let slideTimer = 0;
     let shieldActive = false;
     let speed = 26;
+    let prevSpeed = 26;
     let distance = 0;
     let bonusScore = 0;
     let cellCount = 0;
@@ -354,6 +469,57 @@ export default function NeonDriftGame({
     let lastHudUpdate = 0;
     let elapsed = 0;
     let disposed = false;
+    let currentSurface: SurfaceMaterialSound | null = null;
+    let dustEmitTimer = 0;
+    let camRoll = 0;
+
+    function applyQualitySettings() {
+      if (disposed || !container) return;
+      const preset = QUALITY_PRESETS[qualityRef.current];
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap);
+
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+
+      // Shadow scaling
+      const useShadows = !isSoftwareGl && preset.shadowsEnabled;
+      renderer.shadowMap.enabled = useShadows;
+      keyLight.castShadow = useShadows;
+      if (useShadows && preset.shadowMapSize > 0) {
+        if (keyLight.shadow.mapSize.x !== preset.shadowMapSize) {
+          keyLight.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+          keyLight.shadow.map?.dispose();
+          keyLight.shadow.map = null;
+        }
+      }
+
+      // Env map & volumetric shafts
+      roadMat.envMapIntensity = preset.envMapIntensity * 0.62;
+      city.applyQuality(preset, maxAniso);
+      mats.metalTrim.envMapIntensity = preset.envMapIntensity * 0.82;
+      mats.canopyGlass.envMapIntensity = preset.envMapIntensity * 0.85;
+      waterZoneMat.envMapIntensity = preset.envMapIntensity * 0.3;
+
+      for (const arch of arches) {
+        arch.traverse((obj) => {
+          if (obj.userData.isShaft) obj.visible = preset.volumetricShafts;
+        });
+      }
+
+      // Anisotropy cap
+      const anisoCap = Math.min(maxAniso, preset.anisotropyCap);
+      roadTex.anisotropy = anisoCap;
+      steelTex.map.anisotropy = anisoCap;
+      dirtTex.map.anisotropy = anisoCap;
+      waterSys.map.anisotropy = anisoCap;
+
+      // Post-processing
+      const activeFx = pipeline.configure(qualityRef.current, motionBlurRef.current, isSoftwareGl);
+      pipeline.resize(w, h, dpr);
+      setPostFxActive(activeFx);
+    }
 
     function spawnBurst(x: number, y: number, z: number, colorMat: THREE.MeshStandardMaterial) {
       let emitted = 0;
@@ -385,11 +551,12 @@ export default function NeonDriftGame({
         sp.life = 0;
         sp.mesh.visible = false;
       }
+      dirtEmitter.clear();
+      waterEmitter.clear();
     }
 
     function spawnWave() {
       const lanes = [0, 1, 2];
-      // Shuffle lanes
       for (let i = lanes.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
@@ -429,6 +596,7 @@ export default function NeonDriftGame({
           z: SPAWN_Z,
           sweepPhase: Math.random() * Math.PI * 2,
           hitChecked: false,
+          passedAudio: false,
         });
       }
     }
@@ -468,12 +636,14 @@ export default function NeonDriftGame({
       player.body.rotation.set(0, 0, 0);
       player.root.position.set(0, 0, 0);
       speed = 27;
+      prevSpeed = 27;
       distance = 0;
       bonusScore = 0;
       cellCount = 0;
       spawnTimer = 0.7;
       pickupTimer = 0.6;
       shakeTime = 0;
+      currentSurface = null;
       setScore(0);
       setCells(0);
       setSpeedKmh(140);
@@ -485,7 +655,24 @@ export default function NeonDriftGame({
       const next = THREE.MathUtils.clamp(targetLane + dir, 0, 2);
       if (next !== targetLane) {
         targetLane = next;
-        gameAudio.switchLane(mutedRef.current);
+        audio.switchLane(LANE_POSITIONS[next] * 0.45);
+        // Subtle drift kick on steel/dirt edge
+        if (isGrounded && (next === 0 || next === 2)) {
+          const edgeX = LANE_POSITIONS[next] + (next === 0 ? -0.9 : 0.9);
+          for (let i = 0; i < 4; i++) {
+            dirtEmitter.emit(
+              edgeX,
+              0.12,
+              0.8,
+              (Math.random() - 0.5) * 2.5,
+              0.8 + Math.random() * 1.4,
+              speed * 0.25,
+              0.42,
+            );
+          }
+          shakeTime = Math.max(shakeTime, 0.08);
+          shakeAmp = Math.max(shakeAmp, 0.05);
+        }
       }
     }
 
@@ -495,7 +682,7 @@ export default function NeonDriftGame({
         velY = JUMP_VELOCITY;
         isGrounded = false;
         slideTimer = 0;
-        gameAudio.jump(mutedRef.current);
+        audio.jump();
       }
     }
 
@@ -505,25 +692,31 @@ export default function NeonDriftGame({
       if (!isGrounded) {
         velY = Math.min(velY, -16);
       }
-      gameAudio.slide(mutedRef.current);
+      audio.slide();
     }
 
     function startRun() {
-      gameAudio.unlock();
+      audio.unlock();
       resetRunState();
       runStateRef.current = 'PLAYING';
       setRunState('PLAYING');
-      gameAudio.click(mutedRef.current);
+      audio.click();
     }
 
     function togglePause() {
       if (runStateRef.current === 'PLAYING') {
         runStateRef.current = 'PAUSED';
         setRunState('PAUSED');
+        audio.updateEngine(0, false, false);
       } else if (runStateRef.current === 'PAUSED') {
         runStateRef.current = 'PLAYING';
         setRunState('PLAYING');
       }
+    }
+
+    function syncAudio() {
+      audio.setMuted(mutedRef.current);
+      audio.setVolume(volumeRef.current);
     }
 
     controlsApiRef.current = {
@@ -532,7 +725,8 @@ export default function NeonDriftGame({
       slide,
       startRun,
       togglePause,
-      applyQuality: () => handleResize(),
+      applyQuality: applyQualitySettings,
+      syncAudio,
     };
 
     function handleResize() {
@@ -541,15 +735,18 @@ export default function NeonDriftGame({
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(
-        isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, qualityRef.current === 'high' ? 2 : 1.5),
-      );
+      const dpr = isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, QUALITY_PRESETS[qualityRef.current].pixelRatioCap);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
+      pipeline.resize(w, h, dpr);
+      pipeline.render();
     }
 
     const resizeObs = new ResizeObserver(handleResize);
     resizeObs.observe(container);
-    handleResize();
+    applyQualitySettings();
 
     // Keyboard input
     const onKeyDown = (e: KeyboardEvent) => {
@@ -657,28 +854,47 @@ export default function NeonDriftGame({
       const dt = Math.min(rawDt, 0.05);
       elapsed += dt;
 
+      const q = qualityRef.current;
+      const preset = QUALITY_PRESETS[q];
       const state = runStateRef.current;
+      const activeWorldSpeed = state === 'PLAYING' ? speed : state === 'MENU' ? 9 : 0;
+
+      // Update animated PAANI water ripples
+      waterSys.update(elapsed, activeWorldSpeed * dt * 0.06, q);
 
       if (state === 'PLAYING') {
-        // Accelerate smoothly up to exhilarating cap
+        prevSpeed = speed;
         speed = Math.min(54, speed + dt * 0.65);
         distance += speed * dt;
 
-        // Scroll road deck texture
-        roadTex.offset.y -= speed * dt * 0.062;
+        // Scroll road & MITTI embankment dirt textures
+        const roadScroll = speed * dt * 0.062;
+        roadTex.offset.y -= roadScroll;
+        dirtTex.map.offset.y -= roadScroll * 1.1;
+        dirtTex.roughnessMap.offset.y = dirtTex.map.offset.y;
+        dirtTex.bumpMap.offset.y = dirtTex.map.offset.y;
 
-        // Move skyline monoliths subtly for parallax speed
-        for (let i = 0; i < towerCount; i++) {
-          const td = towerData[i];
-          td.z += speed * dt * 0.55;
-          if (td.z > 20) td.z -= 140;
-          _dummy.position.set(td.x, -14 + td.h / 2, td.z);
-          _dummy.scale.set(td.w, td.h, td.d);
-          _dummy.rotation.set(0, 0, 0);
-          _dummy.updateMatrix();
-          towers.setMatrixAt(i, _dummy.matrix);
+        // Scroll interactive MITTI & PAANI track zones
+        let hitZone: ZoneKind | null = null;
+        for (const z of surfaceZones) {
+          z.z += speed * dt;
+          z.audioCooldown = Math.max(0, z.audioCooldown - dt);
+          if (z.z > DESPAWN_Z + z.length) {
+            z.z -= zoneSpacing * surfaceZones.length;
+          }
+          z.mesh.position.z = z.z;
+          if (isGrounded && Math.abs(z.z) < z.length * 0.5 + 1.0) {
+            hitZone = z.kind;
+            if (z.audioCooldown <= 0) {
+              z.audioCooldown = 0.24;
+              audio.playMaterial(z.kind, 0.52, currentX * 0.25);
+            }
+          }
         }
-        towers.instanceMatrix.needsUpdate = true;
+        currentSurface = hitZone;
+
+        // Scroll futuristic city skyscrapers & distant skyline parallax
+        city.update(dt, speed);
 
         // Move gantry arches
         for (const arch of arches) {
@@ -694,7 +910,7 @@ export default function NeonDriftGame({
         currentX = THREE.MathUtils.damp(currentX, desiredX, 13, dt);
         const lateralVel = (currentX - prevX) / Math.max(dt, 0.001);
 
-        // Jump physics
+        // Jump physics + landing dust/splash feedback
         if (!isGrounded || velY > 0) {
           velY -= GRAVITY * dt;
           currentY += velY * dt;
@@ -702,6 +918,20 @@ export default function NeonDriftGame({
             currentY = 0;
             velY = 0;
             isGrounded = true;
+            const landMat: SurfaceMaterialSound = currentSurface ?? 'mitti';
+            audio.playMaterial(landMat, 0.72, currentX * 0.2);
+            const emitter = landMat === 'paani' ? waterEmitter : dirtEmitter;
+            for (let i = 0; i < (q === 'low' ? 4 : 9); i++) {
+              emitter.emit(
+                currentX + (Math.random() - 0.5) * 1.4,
+                0.15,
+                0.4 + Math.random() * 0.6,
+                (Math.random() - 0.5) * 4.5,
+                1.4 + Math.random() * 2.2,
+                speed * 0.22,
+                0.45,
+              );
+            }
           }
         }
 
@@ -716,12 +946,12 @@ export default function NeonDriftGame({
         player.body.scale.y = THREE.MathUtils.damp(player.body.scale.y, targetScaleY, 16, dt);
         player.body.position.y = THREE.MathUtils.damp(player.body.position.y, targetBodyY, 16, dt);
 
-        // Apply hover bob when cruising
+        // Hover bob
         const bob = isGrounded && slideTimer <= 0 ? Math.sin(elapsed * 7.5) * 0.045 : 0;
         player.root.position.set(currentX, currentY + bob, 0);
         player.body.rotation.z = THREE.MathUtils.damp(
           player.body.rotation.z,
-          THREE.MathUtils.clamp(-lateralVel * 0.04, -0.34, 0.34),
+          THREE.MathUtils.clamp(-lateralVel * 0.042, -0.34, 0.34),
           14,
           dt,
         );
@@ -732,7 +962,48 @@ export default function NeonDriftGame({
           dt,
         );
 
-        // Contact shadow fades slightly with jump height
+        // Emit surface interaction particles (MITTI dust plumes / PAANI water spray)
+        dustEmitTimer -= dt;
+        if (isGrounded && dustEmitTimer <= 0) {
+          dustEmitTimer = q === 'low' ? 0.09 : q === 'medium' ? 0.045 : 0.028;
+          if (currentSurface === 'paani') {
+            waterEmitter.emit(
+              currentX - 0.72 + (Math.random() - 0.5) * 0.35,
+              0.12,
+              1.1,
+              -1.4 - Math.random() * 1.4,
+              1.6 + Math.random() * 2.1,
+              speed * 0.32,
+              0.42,
+            );
+            waterEmitter.emit(
+              currentX + 0.72 + (Math.random() - 0.5) * 0.35,
+              0.12,
+              1.1,
+              1.4 + Math.random() * 1.4,
+              1.6 + Math.random() * 2.1,
+              speed * 0.32,
+              0.42,
+            );
+          } else if (currentSurface === 'mitti' || Math.abs(lateralVel) > 2.2) {
+            const side = Math.random() < 0.5 ? -0.82 : 0.82;
+            dirtEmitter.emit(
+              currentX + side,
+              0.14,
+              1.15,
+              side * (0.8 + Math.random() * 1.2),
+              0.8 + Math.random() * 1.3,
+              speed * 0.25,
+              0.55,
+            );
+          }
+        }
+
+        // Dynamic rear engine glow light follows craft
+        engineLight.position.set(currentX, currentY + 0.85, 1.85);
+        engineLight.intensity = 1.35 + (speed - 26) * 0.025 + Math.sin(elapsed * 26) * 0.15;
+
+        // Contact shadow fades with jump height
         const shadowScale = THREE.MathUtils.clamp(1 - currentY * 0.14, 0.52, 1);
         player.shadowPlane.position.y = 0.03 - (currentY + bob);
         player.shadowPlane.scale.setScalar(shadowScale);
@@ -761,7 +1032,7 @@ export default function NeonDriftGame({
           pickupTimer = 1.15 + Math.random() * 0.65;
         }
 
-        // Update obstacles & collision checks
+        // Update obstacles, 3D spatial pass-by audio & collision checks
         const isSliding = slideTimer > 0.05;
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const obs = obstacles[i];
@@ -770,6 +1041,14 @@ export default function NeonDriftGame({
             obs.x = Math.sin(elapsed * 2.2 + obs.sweepPhase) * LANE_WIDTH;
           }
           obs.mesh.position.set(obs.x, 0, obs.z);
+
+          if (!obs.passedAudio && obs.z > -3.2) {
+            obs.passedAudio = true;
+            const relX = obs.x - currentX;
+            if (Math.abs(relX) < 5.2) {
+              audio.playPassBy(relX, speed / 34);
+            }
+          }
 
           if (!obs.hitChecked && obs.z > -1.35 && obs.z < 1.25) {
             const dx = Math.abs(currentX - obs.x);
@@ -790,18 +1069,20 @@ export default function NeonDriftGame({
                   player.shieldBubble.visible = false;
                   setHasShield(false);
                   shakeTime = 0.25;
-                  shakeAmp = 0.26;
+                  shakeAmp = 0.24 * preset.shakeScale;
                   spawnBurst(currentX, currentY + 0.8, 0, mats.glowBlue);
-                  gameAudio.shield(mutedRef.current);
+                  audio.shield();
+                  audio.playMaterial('steel', 0.6, currentX * 0.2);
                   scene.remove(obs.mesh);
                   obstacles.splice(i, 1);
                   continue;
                 } else {
                   const finalScore = Math.floor(distance + bonusScore);
                   shakeTime = 0.36;
-                  shakeAmp = 0.45;
+                  shakeAmp = 0.4 * preset.shakeScale;
                   spawnBurst(currentX, currentY + 0.9, 0, mats.glowDanger);
-                  gameAudio.crash(mutedRef.current);
+                  audio.crash(true);
+                  audio.updateEngine(0, false, false);
                   runStateRef.current = 'GAME_OVER';
                   setRunState('GAME_OVER');
                   setScore(finalScore);
@@ -836,12 +1117,12 @@ export default function NeonDriftGame({
                 setHasShield(true);
                 bonusScore += 50;
                 spawnBurst(pk.mesh.position.x, pk.mesh.position.y, pk.z, mats.glowBlue);
-                gameAudio.shield(mutedRef.current);
+                audio.shield();
               } else {
                 cellCount += 1;
                 bonusScore += 25;
                 spawnBurst(pk.mesh.position.x, pk.mesh.position.y, pk.z, mats.glowYellow);
-                gameAudio.pickup(mutedRef.current, cellCount % 10);
+                audio.pickup(cellCount % 10, pk.mesh.position.x - currentX);
               }
               scene.remove(pk.mesh);
               pickups.splice(i, 1);
@@ -855,7 +1136,11 @@ export default function NeonDriftGame({
           }
         }
 
-        // Throttle React HUD updates for smooth performance
+        // Modulate spatial engine audio
+        audio.updateEngine((speed - 24) / 30, speed > 44, true, currentSurface);
+        audio.updateListener(currentX, 2.2, 4.0);
+
+        // Throttle React HUD updates
         if (now - lastHudUpdate > 90) {
           lastHudUpdate = now;
           const totalScore = Math.floor(distance + bonusScore);
@@ -865,17 +1150,35 @@ export default function NeonDriftGame({
           onScoreChangeRef.current?.(totalScore);
         }
       } else if (state === 'MENU') {
-        // Gentle living idle showcase on the highway before player clicks Start
         roadTex.offset.y -= dt * 0.55;
+        dirtTex.map.offset.y -= dt * 0.6;
+        dirtTex.roughnessMap.offset.y = dirtTex.map.offset.y;
+        dirtTex.bumpMap.offset.y = dirtTex.map.offset.y;
+        for (const z of surfaceZones) {
+          z.z += 9 * dt;
+          if (z.z > DESPAWN_Z + z.length) z.z -= zoneSpacing * surfaceZones.length;
+          z.mesh.position.z = z.z;
+        }
+        city.update(dt, 9);
         for (const arch of arches) {
           arch.position.z += 9 * dt;
           if (arch.position.z > 14) arch.position.z -= archSpacing * arches.length;
         }
-        player.root.position.set(Math.sin(elapsed * 0.85) * 1.15, Math.sin(elapsed * 2.4) * 0.08, 0);
+        const idleX = Math.sin(elapsed * 0.85) * 1.15;
+        player.root.position.set(idleX, Math.sin(elapsed * 2.4) * 0.08, 0);
         player.body.rotation.z = Math.cos(elapsed * 0.85) * -0.1;
         player.thrusterLeft.scale.set(1, 1, 0.82 + Math.sin(elapsed * 18) * 0.14);
         player.thrusterRight.scale.set(1, 1, 0.82 + Math.sin(elapsed * 18) * 0.14);
+        engineLight.position.set(idleX, 0.85, 1.85);
+        audio.updateEngine(0, false, false);
+      } else {
+        audio.updateEngine(0, false, false);
       }
+
+      // Update particle emitters scaled by quality preset
+      ambientDust.update(dt, activeWorldSpeed, preset.ambientDustCount);
+      dirtEmitter.update(dt, 4.5, preset.surfaceParticleCount);
+      waterEmitter.update(dt, 11, preset.surfaceParticleCount);
 
       // Update spark particle pool
       for (const p of sparkPool) {
@@ -895,26 +1198,37 @@ export default function NeonDriftGame({
         }
       }
 
-      // Dynamic chase camera FOV & damping
-      const targetFov = state === 'PLAYING' ? 60 + (speed - 26) * 0.42 : 58;
+      // Refined cinematic chase camera: lower vantage showcasing city canyon while keeping road & obstacles clear
+      const accelKick = state === 'PLAYING' ? Math.min(0.65, (speed - prevSpeed) * 2.5) : 0;
+      const targetFov =
+        state === 'PLAYING'
+          ? 64 + (speed - 26) * 0.34 * preset.fovKickScale
+          : 62;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 5, dt);
         camera.updateProjectionMatrix();
       }
-      const targetCamX = state === 'PLAYING' ? currentX * 0.46 : Math.sin(elapsed * 0.4) * 1.4;
-      const targetCamY = state === 'PLAYING' ? 4.35 + currentY * 0.25 : 4.25;
+
+      const targetCamX = state === 'PLAYING' ? currentX * 0.42 : Math.sin(elapsed * 0.38) * 1.25;
+      const targetCamY = state === 'PLAYING' ? 3.15 + currentY * 0.22 : 3.05;
+      const targetCamZ = state === 'PLAYING' ? 8.2 + accelKick * 0.8 + (speed - 26) * 0.028 : 8.4;
       camera.position.x = THREE.MathUtils.damp(camera.position.x, targetCamX, 6, dt);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetCamY, 6, dt);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, targetCamZ, 5, dt);
 
       if (shakeTime > 0) {
         shakeTime = Math.max(0, shakeTime - dt);
         camera.position.x += (Math.random() - 0.5) * shakeAmp;
-        camera.position.y += (Math.random() - 0.5) * shakeAmp;
+        camera.position.y += (Math.random() - 0.5) * shakeAmp * 0.7;
       }
 
-      camera.lookAt(camera.position.x * 0.35, 1.28, -14);
+      const lookY = state === 'PLAYING' ? 2.05 + currentY * 0.08 : 2.25;
+      camera.lookAt(camera.position.x * 0.34, lookY, -16);
+      const targetRoll = state === 'PLAYING' ? -player.body.rotation.z * 0.14 : 0;
+      camRoll = THREE.MathUtils.damp(camRoll, targetRoll, 7, dt);
+      camera.rotation.z += camRoll;
 
-      renderer.render(scene, camera);
+      pipeline.render();
 
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);
@@ -933,6 +1247,13 @@ export default function NeonDriftGame({
       renderer.domElement.removeEventListener('webglcontextlost', onLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
       clearEntities();
+      scene.remove(city.group);
+      city.dispose();
+      audio.dispose();
+      pipeline.dispose();
+      ambientDust.dispose();
+      dirtEmitter.dispose();
+      waterEmitter.dispose();
 
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
@@ -948,6 +1269,10 @@ export default function NeonDriftGame({
       roadTex.dispose();
       hazardTex.dispose();
       shadowTex.dispose();
+      steelTex.dispose();
+      dirtTex.dispose();
+      waterSys.dispose();
+      particleTex.dispose();
       envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
@@ -968,24 +1293,32 @@ export default function NeonDriftGame({
     );
   }
 
+  const presetInfo = QUALITY_PRESETS[quality];
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0B1220] select-none">
+    <div
+      className="relative h-full w-full overflow-hidden bg-[#0C1626] select-none"
+      data-quality={quality}
+      data-shadows={presetInfo.shadowsEnabled ? 'on' : 'off'}
+      data-postfx={postFxActive ? 'on' : 'off'}
+      data-particles={presetInfo.ambientDustCount}
+    >
       {/* Isolated WebGL canvas mount container */}
       <div ref={mountRef} className="h-full w-full" />
 
       {/* Top unobtrusive solid/rgba HUD (no backdrop-filter over WebGL) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4">
-        <div className="flex items-center gap-4 rounded-lg bg-[#090C12]/80 px-4 py-2 border border-white/10">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-3 sm:p-4 gap-2">
+        <div className="flex items-center gap-3 sm:gap-4 rounded-lg bg-[#090C12]/82 px-3 sm:px-4 py-2 border border-white/10">
           <div>
             <div className="text-[11px] font-medium text-[#94A3B8]">Score</div>
-            <div className="font-mono text-xl font-bold tabular-nums text-[#F8FAFC]">
+            <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#F8FAFC]">
               {score.toLocaleString()}
             </div>
           </div>
           <div className="h-7 w-px bg-white/10" aria-hidden="true" />
           <div>
             <div className="text-[11px] font-medium text-[#94A3B8]">Cells</div>
-            <div className="font-mono text-xl font-bold tabular-nums text-[#FACC15]">
+            <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#FACC15]">
               {cells}
             </div>
           </div>
@@ -1002,14 +1335,14 @@ export default function NeonDriftGame({
           {hasShield && (
             <div className="flex items-center gap-1.5 rounded-lg bg-[#0EA5E9]/20 px-3 py-2 text-xs font-semibold text-[#38BDF8] border border-[#38BDF8]/40">
               <Shield className="h-4 w-4" aria-hidden="true" />
-              <span>Shield</span>
+              <span className="hidden sm:inline">Shield</span>
             </div>
           )}
           {(runState === 'PLAYING' || runState === 'PAUSED') && (
             <button
               type="button"
               onClick={() => controlsApiRef.current?.togglePause()}
-              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090C12]/80 text-[#F1F5F9] border border-white/10 hover:border-[#38BDF8]/50 transition-colors cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090C12]/82 text-[#F1F5F9] border border-white/10 hover:border-[#38BDF8]/50 transition-colors cursor-pointer"
               aria-label={runState === 'PAUSED' ? 'Resume game' : 'Pause game'}
             >
               {runState === 'PAUSED' ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -1018,33 +1351,8 @@ export default function NeonDriftGame({
         </div>
       </div>
 
-      {/* Compact bottom dock (quality switch + touch controls) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex items-center justify-between px-4">
-        <div className="pointer-events-auto hidden md:flex items-center gap-1 rounded-lg bg-[#090C12]/80 p-1 border border-white/10">
-          <button
-            type="button"
-            onClick={() => setQuality('balanced')}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              quality === 'balanced'
-                ? 'bg-[#22C55E] text-[#052E16]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            Balanced
-          </button>
-          <button
-            type="button"
-            onClick={() => setQuality('high')}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              quality === 'high'
-                ? 'bg-[#38BDF8] text-[#082F49]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            High Detail
-          </button>
-        </div>
-
+      {/* Compact bottom dock (3-mode quality switch, volume slider, optional motion blur + touch controls) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex flex-col gap-2 px-3 sm:px-4">
         {/* Mobile / Touch steer buttons (only visible during active run on compact screens) */}
         {runState === 'PLAYING' && (
           <div className="pointer-events-auto flex w-full items-center justify-between gap-2 md:hidden">
@@ -1087,15 +1395,78 @@ export default function NeonDriftGame({
           </div>
         )}
 
-        <div className="hidden md:flex items-center gap-2 rounded-lg bg-[#090C12]/80 px-3 py-1.5 text-xs text-[#94A3B8] border border-white/10">
-          <span className="font-mono text-[#E2E8F0]">A / D</span>
-          <span>Steer</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono text-[#E2E8F0]">W / Space</span>
-          <span>Jump</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono text-[#E2E8F0]">S</span>
-          <span>Slide</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5 flex-wrap">
+            <div
+              className="flex items-center gap-0.5 rounded-lg bg-[#090C12]/82 p-1 border border-white/10"
+              role="group"
+              aria-label="Graphics quality"
+            >
+              {(['low', 'medium', 'high'] as GraphicsQuality[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setQuality(mode)}
+                  aria-pressed={quality === mode}
+                  className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    quality === mode
+                      ? mode === 'low'
+                        ? 'bg-[#64748B] text-[#F8FAFC]'
+                        : mode === 'medium'
+                          ? 'bg-[#22C55E] text-[#052E16]'
+                          : 'bg-[#38BDF8] text-[#082F49]'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                  }`}
+                >
+                  {QUALITY_PRESETS[mode].label}
+                </button>
+              ))}
+            </div>
+
+            {quality === 'high' && (
+              <button
+                type="button"
+                onClick={() => setMotionBlur((v) => !v)}
+                aria-pressed={motionBlur}
+                className={`hidden sm:inline-flex px-2 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  motionBlur
+                    ? 'bg-[#0EA5E9]/25 text-[#7DD3FC] border-[#38BDF8]/50'
+                    : 'bg-[#090C12]/82 text-[#94A3B8] border-white/10 hover:text-[#F8FAFC]'
+                }`}
+              >
+                Motion Blur
+              </button>
+            )}
+
+            <div className="flex items-center gap-1.5 rounded-lg bg-[#090C12]/82 px-2.5 py-1 border border-white/10">
+              {muted || volume <= 0.01 ? (
+                <VolumeX className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" aria-hidden="true" />
+              )}
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                aria-label="Audio volume"
+                className="w-16 sm:w-20 accent-[#38BDF8] cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 rounded-lg bg-[#090C12]/82 px-3 py-1.5 text-xs text-[#94A3B8] border border-white/10">
+            <span className="font-mono text-[#E2E8F0]">A / D</span>
+            <span>Steer</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono text-[#E2E8F0]">W / Space</span>
+            <span>Jump</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono text-[#E2E8F0]">S</span>
+            <span>Slide</span>
+          </div>
         </div>
       </div>
 
@@ -1107,7 +1478,7 @@ export default function NeonDriftGame({
               Neon Drift 3D
             </h2>
             <p className="mt-2 text-sm text-[#94A3B8]">
-              Dodge energy pylons, leap amber barriers, slide under laser gates, and collect cells down the endless skyway.
+              Dodge steel pylons, leap amber barriers, slide under laser gates, and collect cells down the endless skyway.
             </p>
             <div className="mt-4 flex items-center justify-center gap-4 text-xs text-[#94A3B8] tabular-nums">
               <span>Best Score: <strong className="font-mono text-[#FACC15]">{bestScore.toLocaleString()}</strong></span>
@@ -1192,7 +1563,7 @@ export default function NeonDriftGame({
 
       {/* WebGL Context Lost Notice */}
       {contextLost && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#090C12]/90 px-6 text-center">
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#090C12]/90 px-6 text-center">
           <div>
             <p className="font-display text-xl font-bold text-[#F8FAFC]">Graphics Context Restoring</p>
             <p className="mt-2 text-sm text-[#94A3B8]">Waiting for the browser GPU context to recover.</p>

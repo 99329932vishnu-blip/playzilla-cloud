@@ -117,7 +117,13 @@ export default function GameCard({
         </p>
 
         <div className="mt-auto pt-4 flex items-center justify-between text-xs text-[#64748B] tabular-nums">
-          <span>{bestScore > 0 ? `Best ${bestScore.toLocaleString()}` : game.playsLabel}</span>
+          <span>
+            {bestScore > 0
+              ? `Best ${bestScore.toLocaleString()}`
+              : game.isCustom
+                ? 'Custom HTML5 Game'
+                : `${game.category} Game`}
+          </span>
           <button
             type="button"
             onClick={() => onPlay(game.slug)}

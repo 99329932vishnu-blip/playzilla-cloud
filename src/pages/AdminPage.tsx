@@ -89,7 +89,6 @@ export default function AdminPage({
       isPopular,
       isNew,
       releaseDate: new Date().toISOString().slice(0, 10),
-      playsLabel: 'New release',
       deviceSupport: 'Desktop & Mobile',
       engineLabel: 'HTML5 Embed',
       isCustom: true,

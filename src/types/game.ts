@@ -43,7 +43,6 @@ export interface GameDefinition {
   isNew: boolean;
   isFeatured?: boolean;
   releaseDate: string;
-  playsLabel: string;
   deviceSupport: string;
   engineLabel: string;
   isCustom?: boolean;

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { createVolumetricShaftMaterial, type SteelTextureSet } from '../shared/graphics';
 
 export interface SharedMaterials {
   hullDark: THREE.MeshStandardMaterial;
   hullSlate: THREE.MeshStandardMaterial;
-  metalTrim: THREE.MeshStandardMaterial;
+  metalTrim: THREE.MeshPhysicalMaterial;
   canopyGlass: THREE.MeshPhysicalMaterial;
   glowGreen: THREE.MeshStandardMaterial;
   glowBlue: THREE.MeshStandardMaterial;
@@ -12,76 +13,92 @@ export interface SharedMaterials {
   hazardBeam: THREE.MeshStandardMaterial;
   shieldShell: THREE.MeshStandardMaterial;
   contactShadow: THREE.MeshBasicMaterial;
+  gantryShaft: THREE.ShaderMaterial;
 }
 
 export function createSharedMaterials(
   hazardTexture: THREE.CanvasTexture,
   shadowTexture: THREE.CanvasTexture,
+  steelTex?: SteelTextureSet,
 ): SharedMaterials {
   return {
     hullDark: new THREE.MeshStandardMaterial({
       color: 0x161f2e,
-      metalness: 0.72,
-      roughness: 0.28,
+      metalness: 0.78,
+      roughness: 0.26,
+      roughnessMap: steelTex?.roughnessMap ?? null,
+      bumpMap: steelTex?.bumpMap ?? null,
+      bumpScale: steelTex ? 0.02 : 0,
     }),
     hullSlate: new THREE.MeshStandardMaterial({
-      color: 0x263449,
-      metalness: 0.45,
-      roughness: 0.52,
+      color: steelTex ? 0x6f8096 : 0x263449,
+      map: steelTex?.map ?? null,
+      roughnessMap: steelTex?.roughnessMap ?? null,
+      bumpMap: steelTex?.bumpMap ?? null,
+      bumpScale: steelTex ? 0.035 : 0,
+      metalness: steelTex ? 0.86 : 0.45,
+      roughness: steelTex ? 0.3 : 0.52,
     }),
-    metalTrim: new THREE.MeshStandardMaterial({
+    metalTrim: new THREE.MeshPhysicalMaterial({
       color: 0x94a3b8,
-      metalness: 0.88,
-      roughness: 0.2,
+      map: steelTex?.map ?? null,
+      roughnessMap: steelTex?.roughnessMap ?? null,
+      bumpMap: steelTex?.bumpMap ?? null,
+      bumpScale: steelTex ? 0.025 : 0,
+      metalness: 0.9,
+      roughness: 0.28,
+      clearcoat: 0.2,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.78,
     }),
     canopyGlass: new THREE.MeshPhysicalMaterial({
       color: 0x0b1220,
       metalness: 0.1,
-      roughness: 0.08,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.4,
+      roughness: 0.1,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 0.82,
     }),
     glowGreen: new THREE.MeshStandardMaterial({
       color: 0x22c55e,
-      emissive: 0x22c55e,
-      emissiveIntensity: 1.45,
-      roughness: 0.25,
+      emissive: 0x16a34a,
+      emissiveIntensity: 0.72,
+      roughness: 0.3,
       metalness: 0.1,
     }),
     glowBlue: new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
-      emissive: 0x0ea5e9,
-      emissiveIntensity: 1.5,
-      roughness: 0.25,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.74,
+      roughness: 0.3,
       metalness: 0.1,
     }),
     glowYellow: new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xeab308,
-      emissiveIntensity: 1.35,
-      roughness: 0.22,
+      color: 0xeab308,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.78,
+      roughness: 0.26,
       metalness: 0.15,
     }),
     glowDanger: new THREE.MeshStandardMaterial({
       color: 0xf97316,
-      emissive: 0xea580c,
-      emissiveIntensity: 1.35,
-      roughness: 0.3,
+      emissive: 0xc2410c,
+      emissiveIntensity: 0.82,
+      roughness: 0.32,
       metalness: 0.2,
     }),
     hazardBeam: new THREE.MeshStandardMaterial({
       map: hazardTexture,
-      roughness: 0.46,
-      metalness: 0.25,
+      roughness: 0.52,
+      metalness: 0.2,
     }),
     shieldShell: new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.6,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.38,
       transparent: true,
-      opacity: 0.26,
-      roughness: 0.15,
+      opacity: 0.22,
+      roughness: 0.18,
       metalness: 0.1,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -90,8 +107,9 @@ export function createSharedMaterials(
       map: shadowTexture,
       transparent: true,
       depthWrite: false,
-      opacity: 0.55,
+      opacity: 0.58,
     }),
+    gantryShaft: createVolumetricShaftMaterial(0x38bdf8, 0.11),
   };
 }
 
@@ -404,6 +422,12 @@ export function createGantryArch(mats: SharedMaterials, trackWidth: number): THR
   const topStrip = new THREE.Mesh(new THREE.BoxGeometry(half * 1.4, 0.12, 0.16), mats.glowBlue);
   topStrip.position.set(0, h - 0.32, 0.36);
   g.add(topStrip);
+
+  // Lightweight volumetric-style light shaft descending from gantry overhead
+  const shaft = new THREE.Mesh(new THREE.PlaneGeometry(half * 1.65, h - 0.3), mats.gantryShaft);
+  shaft.position.set(0, (h - 0.3) / 2, 0.08);
+  shaft.userData.isShaft = true;
+  g.add(shaft);
 
   return g;
 }
