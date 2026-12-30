@@ -22,7 +22,8 @@ export function parseRouteFromPath(pathname: string, search = ''): AppRoute {
     const slug = decodeURIComponent(cleanPath.slice('/game/'.length));
     if (slug) return { page: 'game', slug };
   }
-  if (cleanPath === '/admin') return { page: 'admin' };
+  const lowerPath = cleanPath.toLowerCase();
+  if (lowerPath === '/admin' || lowerPath.startsWith('/admin/')) return { page: 'admin' };
   if (cleanPath === '/about') return { page: 'about' };
   if (cleanPath === '/contact') return { page: 'contact' };
   if (cleanPath === '/privacy') return { page: 'privacy' };

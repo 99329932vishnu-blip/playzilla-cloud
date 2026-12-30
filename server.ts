@@ -268,7 +268,8 @@ async function startServer(): Promise<void> {
         res.status(400).send('Bad Request');
         return;
       }
-      if (reqPath === '/admin' || reqPath.startsWith('/admin/')) {
+      const lowerReqPath = reqPath.toLowerCase();
+      if (lowerReqPath === '/admin' || lowerReqPath.startsWith('/admin/')) {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('X-Frame-Options', 'DENY');

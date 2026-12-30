@@ -339,20 +339,66 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
   return jsonResponse({ error: 'API endpoint not found.' }, 404);
 }
 
+async function fetchAdminSpaShell(request: Request, env: WorkerEnv, origin: string): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return applyAdminPageSecurityHeaders(new Response('Method Not Allowed', { status: 405 }));
+  }
+
+  const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+  // Fetch `/` rather than `/index.html` because Cloudflare Workers Static Assets
+  // auto-redirects `/index.html` -> `/` (HTTP 307) under default `html_handling`.
+  let nextUrl = new URL('/', origin);
+  let assetRes: Response | null = null;
+
+  for (let hop = 0; hop < 3; hop++) {
+    const reqInit: RequestInit = {
+      method,
+      headers: { Accept: request.headers.get('accept') || 'text/html' },
+    };
+    assetRes = await env.ASSETS.fetch(new Request(nextUrl.toString(), reqInit));
+    const isRedirect = assetRes.status >= 300 && assetRes.status < 400;
+    const location = assetRes.headers.get('location');
+    if (!isRedirect || !location) {
+      break;
+    }
+    const resolved = new URL(location, nextUrl);
+    if (resolved.origin !== origin) {
+      break;
+    }
+    nextUrl = resolved;
+  }
+
+  if (!assetRes || (assetRes.status >= 300 && assetRes.status < 400)) {
+    return applyAdminPageSecurityHeaders(
+      new Response('Unable to load admin interface.', { status: 502 }),
+    );
+  }
+
+  const headers = new Headers(assetRes.headers);
+  headers.delete('location');
+  return applyAdminPageSecurityHeaders(
+    new Response(assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers,
+    }),
+  );
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname;
+    const lowerPath = pathname.toLowerCase();
 
     if (pathname.startsWith('/api/')) {
       return handleAdminApi(request, env, pathname);
     }
 
-    // Intercept `/admin` to add strict non-cache, noindex, and clickjacking headers
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-      const spaUrl = new URL('/index.html', url.origin);
-      const assetRes = await env.ASSETS.fetch(new Request(spaUrl.toString(), request));
-      return applyAdminPageSecurityHeaders(assetRes);
+    // Intercept `/admin` to serve the SPA shell directly (never redirecting to `/`)
+    // while enforcing strict non-cache, noindex, and clickjacking headers.
+    if (lowerPath === '/admin' || lowerPath.startsWith('/admin/')) {
+      return fetchAdminSpaShell(request, env, url.origin);
     }
 
     return env.ASSETS.fetch(request);
