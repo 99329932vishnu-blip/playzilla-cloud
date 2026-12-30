@@ -35,24 +35,51 @@ interface SessionPayload {
   v: 1;
 }
 
+interface SecretBindingDiagnostic {
+  present: boolean;
+  valid: boolean;
+}
+
+interface SecretDiagnostics {
+  adminPassword: SecretBindingDiagnostic;
+  adminSessionSecret: SecretBindingDiagnostic;
+}
+
 interface SecretConfigResult {
   ready: boolean;
   password: string;
   sessionSecret: string;
   missing: string[];
+  diagnostics: SecretDiagnostics;
   errorMessage: string | null;
 }
 
 function inspectSecretConfig(): SecretConfigResult {
-  const password = typeof process.env.ADMIN_PASSWORD === 'string' ? process.env.ADMIN_PASSWORD.trim() : '';
-  const envSecret =
-    typeof process.env.ADMIN_SESSION_SECRET === 'string' ? process.env.ADMIN_SESSION_SECRET.trim() : '';
+  const rawPassword = typeof process.env.ADMIN_PASSWORD === 'string' ? process.env.ADMIN_PASSWORD : '';
+  const rawEnvSecret =
+    typeof process.env.ADMIN_SESSION_SECRET === 'string' ? process.env.ADMIN_SESSION_SECRET : '';
+  const password = rawPassword.trim();
+  const envSecret = rawEnvSecret.trim();
+
+  const passwordPresent = rawPassword.length > 0;
+  const passwordValid = password.length > 0;
+  const sessionSecretPresent = rawEnvSecret.length > 0;
+  const sessionSecretValid = envSecret.length >= MIN_SECRET_LENGTH;
+
+  const diagnostics: SecretDiagnostics = {
+    adminPassword: { present: passwordPresent, valid: passwordValid },
+    adminSessionSecret: {
+      present: sessionSecretPresent,
+      valid: sessionSecretPresent ? sessionSecretValid : true,
+    },
+  };
+
   const missing: string[] = [];
 
-  if (!password) {
+  if (!passwordValid) {
     missing.push('ADMIN_PASSWORD');
   }
-  if (envSecret && envSecret.length < MIN_SECRET_LENGTH) {
+  if (sessionSecretPresent && !sessionSecretValid) {
     missing.push(`ADMIN_SESSION_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
   }
 
@@ -62,16 +89,18 @@ function inspectSecretConfig(): SecretConfigResult {
       password: '',
       sessionSecret: '',
       missing,
+      diagnostics,
       errorMessage: `Missing or invalid server environment secret: ${missing.join(', ')}.`,
     };
   }
 
-  const sessionSecret = envSecret.length >= MIN_SECRET_LENGTH ? envSecret : runtimeFallbackSecret;
+  const sessionSecret = sessionSecretValid ? envSecret : runtimeFallbackSecret;
   return {
     ready: true,
     password,
     sessionSecret,
     missing: [],
+    diagnostics,
     errorMessage: null,
   };
 }
@@ -213,6 +242,7 @@ async function startServer(): Promise<void> {
         authenticated: false,
         authMode: 'node-preview',
         missing: secrets.missing,
+        diagnostics: secrets.diagnostics,
         error: secrets.errorMessage,
         expiresAt: null,
       });
@@ -224,6 +254,7 @@ async function startServer(): Promise<void> {
         configured: true,
         authenticated: false,
         authMode: 'node-preview',
+        diagnostics: secrets.diagnostics,
         expiresAt: null,
       });
       return;
@@ -233,6 +264,7 @@ async function startServer(): Promise<void> {
       configured: true,
       authenticated: verified.valid,
       authMode: 'node-preview',
+      diagnostics: secrets.diagnostics,
       expiresAt: verified.valid ? verified.expiresAt : null,
     });
   });
@@ -247,6 +279,7 @@ async function startServer(): Promise<void> {
       res.status(503).json({
         error: secrets.errorMessage,
         missing: secrets.missing,
+        diagnostics: secrets.diagnostics,
       });
       return;
     }

@@ -8,10 +8,20 @@ interface AdminAuthGateProps {
   children: (onSignOut: () => void) => ReactNode;
 }
 
+interface SecretBindingDiagnostic {
+  present: boolean;
+  valid: boolean;
+}
+
+interface SecretDiagnostics {
+  adminPassword: SecretBindingDiagnostic;
+  adminSessionSecret: SecretBindingDiagnostic;
+}
+
 type GateState =
   | { phase: 'loading' }
   | { phase: 'unavailable'; reason: string }
-  | { phase: 'unconfigured'; missing: string[]; error?: string }
+  | { phase: 'unconfigured'; missing: string[]; diagnostics?: SecretDiagnostics; error?: string }
   | { phase: 'login' }
   | { phase: 'authenticated' };
 
@@ -19,7 +29,32 @@ interface StatusResponse {
   configured?: boolean;
   authenticated?: boolean;
   missing?: string[];
+  diagnostics?: SecretDiagnostics;
   error?: string;
+}
+
+function isSecretBindingDiagnostic(value: unknown): value is SecretBindingDiagnostic {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as SecretBindingDiagnostic).present === 'boolean' &&
+    typeof (value as SecretBindingDiagnostic).valid === 'boolean'
+  );
+}
+
+function parseDiagnostics(value: unknown): SecretDiagnostics | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const candidate = value as Partial<SecretDiagnostics>;
+  if (
+    isSecretBindingDiagnostic(candidate.adminPassword) &&
+    isSecretBindingDiagnostic(candidate.adminSessionSecret)
+  ) {
+    return {
+      adminPassword: candidate.adminPassword,
+      adminSessionSecret: candidate.adminSessionSecret,
+    };
+  }
+  return undefined;
 }
 
 const CSRF_HEADERS: Record<string, string> = {
@@ -60,6 +95,7 @@ export default function AdminAuthGate({ onNavigate, children }: AdminAuthGatePro
           missing: Array.isArray(data.missing)
             ? data.missing.filter((m): m is string => typeof m === 'string' && m.length > 0)
             : [],
+          diagnostics: parseDiagnostics(data.diagnostics),
           error: typeof data.error === 'string' ? data.error : undefined,
         });
         return;
@@ -193,6 +229,32 @@ export default function AdminAuthGate({ onNavigate, children }: AdminAuthGatePro
             <p className="text-sm leading-relaxed text-[#CBD5E1]">
               Game Studio stays locked until required server-side authentication secrets are configured in Cloudflare Workers.
             </p>
+            {state.diagnostics && (
+              <div className="rounded-lg border border-white/10 bg-[#090C12] p-3.5 text-xs">
+                <p className="font-semibold text-[#E2E8F0]">Runtime Binding Check:</p>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[
+                    { name: 'ADMIN_PASSWORD', status: state.diagnostics.adminPassword },
+                    { name: 'ADMIN_SESSION_SECRET', status: state.diagnostics.adminSessionSecret },
+                  ].map(({ name, status }) => (
+                    <div
+                      key={name}
+                      className="rounded border border-white/10 bg-[#10151F] px-3 py-2"
+                    >
+                      <div className="font-mono text-[11px] text-[#E2E8F0]">{name}</div>
+                      <div className="mt-1 flex items-center gap-3 text-[11px]">
+                        <span className={status.present ? 'text-[#4ADE80]' : 'text-[#FDBA74]'}>
+                          Present: {status.present ? 'Yes' : 'No'}
+                        </span>
+                        <span className={status.valid ? 'text-[#4ADE80]' : 'text-[#FDBA74]'}>
+                          Valid: {status.valid ? 'Yes' : 'No'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {state.missing.length > 0 && (
               <div className="rounded-lg border border-[#F97316]/35 bg-[#090C12] p-3.5 text-xs">
                 <p className="font-semibold text-[#FDBA74]">Missing or invalid Worker Secrets:</p>

@@ -42,13 +42,17 @@ async function run() {
     console.log(`PASS: ${name}`);
   };
 
-  await check('1. Both secrets missing -> configured: false with both names', async () => {
+  await check('1. Both secrets missing -> configured: false with both names and diagnostics', async () => {
     const res = await worker.fetch(new Request(`${origin}/api/admin/status`), { ASSETS: mockAssets });
     const body = await res.json();
     assert.equal(res.status, 200);
     assert.equal(body.configured, false);
     assert.equal(body.authenticated, false);
     assert.deepEqual(body.missing, ['ADMIN_PASSWORD', 'ADMIN_SESSION_SECRET']);
+    assert.deepEqual(body.diagnostics, {
+      adminPassword: { present: false, valid: false },
+      adminSessionSecret: { present: false, valid: false },
+    });
   });
 
   await check('2. Only ADMIN_PASSWORD missing -> names only ADMIN_PASSWORD, leaks no secret', async () => {
@@ -57,12 +61,21 @@ async function run() {
     const status = JSON.parse(statusText);
     assert.equal(status.configured, false);
     assert.deepEqual(status.missing, ['ADMIN_PASSWORD']);
+    assert.deepEqual(status.diagnostics, {
+      adminPassword: { present: false, valid: false },
+      adminSessionSecret: { present: true, valid: true },
+    });
     assert.equal(statusText.includes(testSecret), false);
+    assert.equal(statusText.includes(String(testSecret.length)), false);
 
     const loginRes = await worker.fetch(makeLoginRequest('anything'), env);
     const loginText = await loginRes.text();
     assert.equal(loginRes.status, 503);
     assert.deepEqual(JSON.parse(loginText).missing, ['ADMIN_PASSWORD']);
+    assert.deepEqual(JSON.parse(loginText).diagnostics, {
+      adminPassword: { present: false, valid: false },
+      adminSessionSecret: { present: true, valid: true },
+    });
     assert.equal(loginText.includes(testSecret), false);
   });
 
@@ -72,13 +85,18 @@ async function run() {
     const status = JSON.parse(statusText);
     assert.equal(status.configured, false);
     assert.deepEqual(status.missing, ['ADMIN_SESSION_SECRET']);
+    assert.deepEqual(status.diagnostics, {
+      adminPassword: { present: true, valid: true },
+      adminSessionSecret: { present: false, valid: false },
+    });
     assert.equal(statusText.includes(testPassword), false);
+    assert.equal(statusText.includes(String(testPassword.length)), false);
 
     const loginRes = await worker.fetch(makeLoginRequest(testPassword), env);
     assert.equal(loginRes.status, 503);
   });
 
-  await check('4. Short ADMIN_SESSION_SECRET (<16 chars) -> configured: false without leaking value', async () => {
+  await check('4. Short ADMIN_SESSION_SECRET (<16 chars) -> present: true, valid: false without leaking value or length', async () => {
     const shortVal = 'too-short';
     const env = { ASSETS: mockAssets, ADMIN_PASSWORD: testPassword, ADMIN_SESSION_SECRET: shortVal };
     const statusText = await (await worker.fetch(new Request(`${origin}/api/admin/status`), env)).text();
@@ -87,8 +105,24 @@ async function run() {
     assert.equal(status.missing.length, 1);
     assert.ok(status.missing[0].includes('ADMIN_SESSION_SECRET'));
     assert.ok(status.missing[0].includes('16'));
+    assert.deepEqual(status.diagnostics, {
+      adminPassword: { present: true, valid: true },
+      adminSessionSecret: { present: true, valid: false },
+    });
     assert.equal(statusText.includes(shortVal), false);
     assert.equal(statusText.includes(testPassword), false);
+    assert.equal(statusText.includes(String(shortVal.length)), false);
+  });
+
+  await check('4b. Whitespace-only secrets -> present: true, valid: false', async () => {
+    const env = { ASSETS: mockAssets, ADMIN_PASSWORD: '   ', ADMIN_SESSION_SECRET: '                ' };
+    const res = await worker.fetch(new Request(`${origin}/api/admin/status`), env);
+    const body = await res.json();
+    assert.equal(body.configured, false);
+    assert.deepEqual(body.diagnostics, {
+      adminPassword: { present: true, valid: false },
+      adminSessionSecret: { present: true, valid: false },
+    });
   });
 
   const configuredEnv = {
@@ -97,13 +131,17 @@ async function run() {
     ADMIN_SESSION_SECRET: `  ${testSecret}  `,
   };
 
-  await check('5. Both secrets configured -> configured: true, authenticated: false', async () => {
+  await check('5. Both secrets configured -> configured: true, authenticated: false, diagnostics true/true', async () => {
     const res = await worker.fetch(new Request(`${origin}/api/admin/status`), configuredEnv);
     const body = await res.json();
     assert.equal(res.status, 200);
     assert.equal(body.configured, true);
     assert.equal(body.authenticated, false);
     assert.equal(body.missing, undefined);
+    assert.deepEqual(body.diagnostics, {
+      adminPassword: { present: true, valid: true },
+      adminSessionSecret: { present: true, valid: true },
+    });
   });
 
   await check('6. Wrong password rejected with 401 and no session cookie', async () => {

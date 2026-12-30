@@ -212,26 +212,50 @@ function hasCsrfHeader(request: Request): boolean {
   return request.headers.get(CSRF_HEADER_NAME) === CSRF_HEADER_VALUE;
 }
 
+interface SecretBindingDiagnostic {
+  present: boolean;
+  valid: boolean;
+}
+
+interface SecretDiagnostics {
+  adminPassword: SecretBindingDiagnostic;
+  adminSessionSecret: SecretBindingDiagnostic;
+}
+
 interface SecretConfigResult {
   ready: boolean;
   password: string;
   sessionSecret: string;
   missing: string[];
+  diagnostics: SecretDiagnostics;
   errorMessage: string | null;
 }
 
 function inspectSecretConfig(env: WorkerEnv): SecretConfigResult {
-  const password = typeof env.ADMIN_PASSWORD === 'string' ? env.ADMIN_PASSWORD.trim() : '';
-  const sessionSecret =
-    typeof env.ADMIN_SESSION_SECRET === 'string' ? env.ADMIN_SESSION_SECRET.trim() : '';
+  const rawPassword = typeof env.ADMIN_PASSWORD === 'string' ? env.ADMIN_PASSWORD : '';
+  const rawSessionSecret =
+    typeof env.ADMIN_SESSION_SECRET === 'string' ? env.ADMIN_SESSION_SECRET : '';
+  const password = rawPassword.trim();
+  const sessionSecret = rawSessionSecret.trim();
+
+  const passwordPresent = rawPassword.length > 0;
+  const passwordValid = password.length > 0;
+  const sessionSecretPresent = rawSessionSecret.length > 0;
+  const sessionSecretValid = sessionSecret.length >= MIN_SECRET_LENGTH;
+
+  const diagnostics: SecretDiagnostics = {
+    adminPassword: { present: passwordPresent, valid: passwordValid },
+    adminSessionSecret: { present: sessionSecretPresent, valid: sessionSecretValid },
+  };
+
   const missing: string[] = [];
 
-  if (!password) {
+  if (!passwordValid) {
     missing.push('ADMIN_PASSWORD');
   }
-  if (!sessionSecret) {
+  if (!sessionSecretPresent) {
     missing.push('ADMIN_SESSION_SECRET');
-  } else if (sessionSecret.length < MIN_SECRET_LENGTH) {
+  } else if (!sessionSecretValid) {
     missing.push(`ADMIN_SESSION_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
   }
 
@@ -241,6 +265,7 @@ function inspectSecretConfig(env: WorkerEnv): SecretConfigResult {
       password: '',
       sessionSecret: '',
       missing,
+      diagnostics,
       errorMessage: `Missing or invalid Cloudflare Worker Secret configuration: ${missing.join(', ')}.`,
     };
   }
@@ -250,6 +275,7 @@ function inspectSecretConfig(env: WorkerEnv): SecretConfigResult {
     password,
     sessionSecret,
     missing: [],
+    diagnostics,
     errorMessage: null,
   };
 }
@@ -278,6 +304,7 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
         authenticated: false,
         authMode: 'cloudflare-worker',
         missing: secrets.missing,
+        diagnostics: secrets.diagnostics,
         error: secrets.errorMessage,
         expiresAt: null,
       });
@@ -288,6 +315,7 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
         configured: true,
         authenticated: false,
         authMode: 'cloudflare-worker',
+        diagnostics: secrets.diagnostics,
         expiresAt: null,
       });
     }
@@ -297,6 +325,7 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
       configured: true,
       authenticated: verified.valid,
       authMode: 'cloudflare-worker',
+      diagnostics: secrets.diagnostics,
       expiresAt: verified.valid ? verified.expiresAt : null,
     });
   }
@@ -310,6 +339,7 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
         {
           error: secrets.errorMessage,
           missing: secrets.missing,
+          diagnostics: secrets.diagnostics,
         },
         503,
       );
