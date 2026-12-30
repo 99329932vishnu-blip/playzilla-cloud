@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { Info, Mail, Send, User } from 'lucide-react';
+import { Mail, User } from 'lucide-react';
 import type { AppRoute } from '../types/game';
 import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
@@ -124,17 +123,6 @@ export function AboutPage({ onNavigate }: InfoPageProps) {
 }
 
 export function ContactPage() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [topic, setTopic] = useState('Game Suggestion');
-  const [message, setMessage] = useState('');
-  const [notConnectedNotice, setNotConnectedNotice] = useState(false);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setNotConnectedNotice(true);
-  };
-
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
@@ -144,7 +132,7 @@ export function ContactPage() {
         We&apos;d Love to Hear From You!
       </p>
       <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-[#CBD5E1]">
-        Your feedback helps PLAYZILLA improve.
+        Your feedback helps PLAYZILLA improve. Reach out directly by email for support, feedback, or game inquiries.
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -187,7 +175,7 @@ export function ContactPage() {
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
-                Email
+                Direct Email
               </p>
               <a
                 href="mailto:vaghelavishnu0124@gmail.com"
@@ -204,115 +192,49 @@ export function ContactPage() {
         </div>
       </div>
 
-      <div
-        role="note"
-        className="mt-8 flex items-start gap-3 rounded-xl border border-[#FACC15]/30 bg-[#10151F] p-4 text-sm leading-relaxed text-[#CBD5E1]"
-      >
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" aria-hidden="true" />
-        <p>
-          This contact form is not currently connected to a backend or email delivery service, so it cannot send or receive messages yet. To get in touch right now, please email{' '}
+      <section className="mt-8 rounded-xl border border-[#38BDF8]/25 bg-[#10151F] p-6 sm:p-8">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#38BDF8]/12 text-[#38BDF8]">
+            <Mail className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Email Us Directly</h2>
+            <p className="text-xs text-[#94A3B8]">
+              No account or form required — write directly from your email app.
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-[#CBD5E1]">
+          Send your message to{' '}
           <a
             href="mailto:vaghelavishnu0124@gmail.com"
-            className="font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] break-all"
+            className="break-all font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] transition-colors"
           >
             vaghelavishnu0124@gmail.com
-          </a>{' '}
-          directly.
+          </a>
+          . To help us look into reports quickly, please include:
         </p>
-      </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 space-y-5 rounded-xl border border-white/10 bg-[#10151F] p-6"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="c-name" className="block text-xs font-medium text-[#CBD5E1]">
-              Name *
-            </label>
-            <input
-              id="c-name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
-            />
-          </div>
-          <div>
-            <label htmlFor="c-email" className="block text-xs font-medium text-[#CBD5E1]">
-              Email Address *
-            </label>
-            <input
-              id="c-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
-            />
-          </div>
-        </div>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#94A3B8]">
+          <li>The game title or exact page URL if reporting an issue.</li>
+          <li>Your device type and browser (for example, Chrome on Android or desktop).</li>
+          <li>A brief summary of your suggestion, bug report, or HTML5 game submission.</li>
+        </ul>
 
-        <div>
-          <label htmlFor="c-topic" className="block text-xs font-medium text-[#CBD5E1]">
-            Topic
-          </label>
-          <select
-            id="c-topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-lg border border-white/12 bg-[#090C12] px-3 text-sm text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <a
+            href="mailto:vaghelavishnu0124@gmail.com?subject=PLAYZILLA%20Feedback"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#22C55E] px-6 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors"
           >
-            <option>Game Suggestion</option>
-            <option>Bug Report</option>
-            <option>Website Performance Issue</option>
-            <option>HTML5 Game Submission</option>
-            <option>General Feedback</option>
-          </select>
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            <span>Send Email</span>
+          </a>
+          <span className="break-all font-mono text-xs text-[#94A3B8]">
+            vaghelavishnu0124@gmail.com
+          </span>
         </div>
-
-        <div>
-          <label htmlFor="c-msg" className="block text-xs font-medium text-[#CBD5E1]">
-            Message *
-          </label>
-          <textarea
-            id="c-msg"
-            rows={4}
-            required
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Share your feedback, bug report, or game idea..."
-            className="mt-1.5 w-full rounded-lg border border-white/12 bg-[#090C12] p-3 text-sm text-[#F1F5F9] placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
-          />
-        </div>
-
-        {notConnectedNotice && (
-          <div
-            role="alert"
-            className="rounded-lg border border-[#FACC15]/40 bg-[#090C12] px-4 py-3 text-sm leading-relaxed text-[#E2E8F0]"
-          >
-            Your message was not sent because this form is not yet connected to an email or backend service. Please send your message directly to{' '}
-            <a
-              href="mailto:vaghelavishnu0124@gmail.com"
-              className="font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] break-all"
-            >
-              vaghelavishnu0124@gmail.com
-            </a>
-            .
-          </div>
-        )}
-
-        <button
-          type="submit"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#38BDF8] px-6 text-sm font-bold text-[#082F49] hover:bg-[#7DD3FC] transition-colors cursor-pointer"
-        >
-          <Send className="h-4 w-4" aria-hidden="true" />
-          <span>Send Message</span>
-        </button>
-      </form>
+      </section>
     </div>
   );
 }

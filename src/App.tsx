@@ -1,18 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import GamePlayerShell from './components/GamePlayerShell';
 import HomePage from './pages/HomePage';
 import GamesCatalogPage from './pages/GamesCatalogPage';
-import AdminPage from './pages/AdminPage';
-import AdminAuthGate from './components/AdminAuthGate';
-import { AboutPage, ContactPage, PrivacyPage, TermsPage } from './pages/InfoPages';
-import {
-  CopyrightPolicyPage,
-  DisclaimerPage,
-  DmcaPolicyPage,
-  ThirdPartyPolicyPage,
-} from './pages/LegalPages';
 import { DEFAULT_GAMES } from './data/defaultGames';
 import type { AppRoute, GameDefinition } from './types/game';
 import {
@@ -30,6 +21,42 @@ import {
 } from './utils/storage';
 import { buildPath, parseCurrentLocation } from './utils/routing';
 import { syncDocumentSeo } from './utils/seo';
+
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminAuthGate = lazy(() => import('./components/AdminAuthGate'));
+const AboutPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.ContactPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.PrivacyPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/InfoPages').then((m) => ({ default: m.TermsPage })),
+);
+const CopyrightPolicyPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.CopyrightPolicyPage })),
+);
+const DisclaimerPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.DisclaimerPage })),
+);
+const DmcaPolicyPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.DmcaPolicyPage })),
+);
+const ThirdPartyPolicyPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.ThirdPartyPolicyPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#38BDF8] border-t-transparent" />
+      <p className="mt-3 text-sm text-[#94A3B8]">Loading page...</p>
+    </div>
+  );
+}
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => parseCurrentLocation().route);
@@ -223,31 +250,46 @@ export default function App() {
         )}
 
         {route.page === 'admin' && (
-          <AdminAuthGate onNavigate={navigate}>
-            {(onSignOut) => (
-              <AdminPage
-                games={visibleGames}
-                customGames={customGames}
-                hiddenIds={hiddenIds}
-                onAddCustomGame={handleAddCustomGame}
-                onDeleteCustomGame={handleDeleteCustomGame}
-                onToggleHideGame={handleToggleHideGame}
-                onResetCatalog={handleResetCatalog}
-                onNavigate={navigate}
-                onSignOut={onSignOut}
-              />
-            )}
-          </AdminAuthGate>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <AdminAuthGate onNavigate={navigate}>
+              {(onSignOut) => (
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <AdminPage
+                    games={visibleGames}
+                    customGames={customGames}
+                    hiddenIds={hiddenIds}
+                    onAddCustomGame={handleAddCustomGame}
+                    onDeleteCustomGame={handleDeleteCustomGame}
+                    onToggleHideGame={handleToggleHideGame}
+                    onResetCatalog={handleResetCatalog}
+                    onNavigate={navigate}
+                    onSignOut={onSignOut}
+                  />
+                </Suspense>
+              )}
+            </AdminAuthGate>
+          </Suspense>
         )}
 
-        {route.page === 'about' && <AboutPage onNavigate={navigate} />}
-        {route.page === 'contact' && <ContactPage />}
-        {route.page === 'privacy' && <PrivacyPage onNavigate={navigate} />}
-        {route.page === 'terms' && <TermsPage onNavigate={navigate} />}
-        {route.page === 'copyright' && <CopyrightPolicyPage onNavigate={navigate} />}
-        {route.page === 'disclaimer' && <DisclaimerPage onNavigate={navigate} />}
-        {route.page === 'dmca' && <DmcaPolicyPage onNavigate={navigate} />}
-        {route.page === 'third-party' && <ThirdPartyPolicyPage onNavigate={navigate} />}
+        {(route.page === 'about' ||
+          route.page === 'contact' ||
+          route.page === 'privacy' ||
+          route.page === 'terms' ||
+          route.page === 'copyright' ||
+          route.page === 'disclaimer' ||
+          route.page === 'dmca' ||
+          route.page === 'third-party') && (
+          <Suspense fallback={<RouteLoadingFallback />}>
+            {route.page === 'about' && <AboutPage onNavigate={navigate} />}
+            {route.page === 'contact' && <ContactPage />}
+            {route.page === 'privacy' && <PrivacyPage onNavigate={navigate} />}
+            {route.page === 'terms' && <TermsPage onNavigate={navigate} />}
+            {route.page === 'copyright' && <CopyrightPolicyPage onNavigate={navigate} />}
+            {route.page === 'disclaimer' && <DisclaimerPage onNavigate={navigate} />}
+            {route.page === 'dmca' && <DmcaPolicyPage onNavigate={navigate} />}
+            {route.page === 'third-party' && <ThirdPartyPolicyPage onNavigate={navigate} />}
+          </Suspense>
+        )}
       </main>
 
       <Footer onNavigate={navigate} />
