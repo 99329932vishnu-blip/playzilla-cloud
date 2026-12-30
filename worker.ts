@@ -212,13 +212,46 @@ function hasCsrfHeader(request: Request): boolean {
   return request.headers.get(CSRF_HEADER_NAME) === CSRF_HEADER_VALUE;
 }
 
-function getConfiguredSecrets(env: WorkerEnv): { password: string; sessionSecret: string } | null {
-  const password = (env.ADMIN_PASSWORD || '').trim();
-  const sessionSecret = (env.ADMIN_SESSION_SECRET || '').trim();
-  if (!password || sessionSecret.length < MIN_SECRET_LENGTH) {
-    return null;
+interface SecretConfigResult {
+  ready: boolean;
+  password: string;
+  sessionSecret: string;
+  missing: string[];
+  errorMessage: string | null;
+}
+
+function inspectSecretConfig(env: WorkerEnv): SecretConfigResult {
+  const password = typeof env.ADMIN_PASSWORD === 'string' ? env.ADMIN_PASSWORD.trim() : '';
+  const sessionSecret =
+    typeof env.ADMIN_SESSION_SECRET === 'string' ? env.ADMIN_SESSION_SECRET.trim() : '';
+  const missing: string[] = [];
+
+  if (!password) {
+    missing.push('ADMIN_PASSWORD');
   }
-  return { password, sessionSecret };
+  if (!sessionSecret) {
+    missing.push('ADMIN_SESSION_SECRET');
+  } else if (sessionSecret.length < MIN_SECRET_LENGTH) {
+    missing.push(`ADMIN_SESSION_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
+  }
+
+  if (missing.length > 0) {
+    return {
+      ready: false,
+      password: '',
+      sessionSecret: '',
+      missing,
+      errorMessage: `Missing or invalid Cloudflare Worker Secret configuration: ${missing.join(', ')}.`,
+    };
+  }
+
+  return {
+    ready: true,
+    password,
+    sessionSecret,
+    missing: [],
+    errorMessage: null,
+  };
 }
 
 function applyAdminPageSecurityHeaders(response: Response): Response {
@@ -236,14 +269,16 @@ function applyAdminPageSecurityHeaders(response: Response): Response {
 }
 
 async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string): Promise<Response> {
-  const secrets = getConfiguredSecrets(env);
+  const secrets = inspectSecretConfig(env);
 
   if (pathname === '/api/admin/status' && request.method === 'GET') {
-    if (!secrets) {
+    if (!secrets.ready) {
       return jsonResponse({
         configured: false,
         authenticated: false,
         authMode: 'cloudflare-worker',
+        missing: secrets.missing,
+        error: secrets.errorMessage,
         expiresAt: null,
       });
     }
@@ -270,11 +305,11 @@ async function handleAdminApi(request: Request, env: WorkerEnv, pathname: string
     if (!isSameOriginValid(request) || !hasCsrfHeader(request)) {
       return jsonResponse({ error: 'Cross-origin or invalid request blocked.' }, 403);
     }
-    if (!secrets) {
+    if (!secrets.ready) {
       return jsonResponse(
         {
-          error:
-            'Admin authentication secrets are not configured. Set ADMIN_PASSWORD and ADMIN_SESSION_SECRET in Cloudflare Worker Secrets.',
+          error: secrets.errorMessage,
+          missing: secrets.missing,
         },
         503,
       );

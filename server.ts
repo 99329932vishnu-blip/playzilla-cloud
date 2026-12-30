@@ -35,12 +35,45 @@ interface SessionPayload {
   v: 1;
 }
 
-function getConfiguredSecrets(): { password: string; sessionSecret: string } | null {
-  const password = (process.env.ADMIN_PASSWORD || '').trim();
-  if (!password) return null;
-  const envSecret = (process.env.ADMIN_SESSION_SECRET || '').trim();
+interface SecretConfigResult {
+  ready: boolean;
+  password: string;
+  sessionSecret: string;
+  missing: string[];
+  errorMessage: string | null;
+}
+
+function inspectSecretConfig(): SecretConfigResult {
+  const password = typeof process.env.ADMIN_PASSWORD === 'string' ? process.env.ADMIN_PASSWORD.trim() : '';
+  const envSecret =
+    typeof process.env.ADMIN_SESSION_SECRET === 'string' ? process.env.ADMIN_SESSION_SECRET.trim() : '';
+  const missing: string[] = [];
+
+  if (!password) {
+    missing.push('ADMIN_PASSWORD');
+  }
+  if (envSecret && envSecret.length < MIN_SECRET_LENGTH) {
+    missing.push(`ADMIN_SESSION_SECRET (must be at least ${MIN_SECRET_LENGTH} characters)`);
+  }
+
+  if (missing.length > 0) {
+    return {
+      ready: false,
+      password: '',
+      sessionSecret: '',
+      missing,
+      errorMessage: `Missing or invalid server environment secret: ${missing.join(', ')}.`,
+    };
+  }
+
   const sessionSecret = envSecret.length >= MIN_SECRET_LENGTH ? envSecret : runtimeFallbackSecret;
-  return { password, sessionSecret };
+  return {
+    ready: true,
+    password,
+    sessionSecret,
+    missing: [],
+    errorMessage: null,
+  };
 }
 
 function computeHmac(secret: string, message: string): Buffer {
@@ -173,12 +206,14 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/admin/status', (req, res) => {
-    const secrets = getConfiguredSecrets();
-    if (!secrets) {
+    const secrets = inspectSecretConfig();
+    if (!secrets.ready) {
       res.json({
         configured: false,
         authenticated: false,
         authMode: 'node-preview',
+        missing: secrets.missing,
+        error: secrets.errorMessage,
         expiresAt: null,
       });
       return;
@@ -207,10 +242,11 @@ async function startServer(): Promise<void> {
       res.status(403).json({ error: 'Cross-origin or invalid request blocked.' });
       return;
     }
-    const secrets = getConfiguredSecrets();
-    if (!secrets) {
+    const secrets = inspectSecretConfig();
+    if (!secrets.ready) {
       res.status(503).json({
-        error: 'ADMIN_PASSWORD is not configured in server environment secrets.',
+        error: secrets.errorMessage,
+        missing: secrets.missing,
       });
       return;
     }

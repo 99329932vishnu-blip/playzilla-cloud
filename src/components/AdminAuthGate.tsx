@@ -11,13 +11,15 @@ interface AdminAuthGateProps {
 type GateState =
   | { phase: 'loading' }
   | { phase: 'unavailable'; reason: string }
-  | { phase: 'unconfigured' }
+  | { phase: 'unconfigured'; missing: string[]; error?: string }
   | { phase: 'login' }
   | { phase: 'authenticated' };
 
 interface StatusResponse {
   configured?: boolean;
   authenticated?: boolean;
+  missing?: string[];
+  error?: string;
 }
 
 const CSRF_HEADERS: Record<string, string> = {
@@ -53,7 +55,13 @@ export default function AdminAuthGate({ onNavigate, children }: AdminAuthGatePro
         return;
       }
       if (data.configured === false) {
-        setState({ phase: 'unconfigured' });
+        setState({
+          phase: 'unconfigured',
+          missing: Array.isArray(data.missing)
+            ? data.missing.filter((m): m is string => typeof m === 'string' && m.length > 0)
+            : [],
+          error: typeof data.error === 'string' ? data.error : undefined,
+        });
         return;
       }
       if (data.configured === true) {
@@ -183,15 +191,44 @@ export default function AdminAuthGate({ onNavigate, children }: AdminAuthGatePro
               </h1>
             </div>
             <p className="text-sm leading-relaxed text-[#CBD5E1]">
-              Game Studio stays locked until server-side authentication secrets are configured.
+              Game Studio stays locked until required server-side authentication secrets are configured in Cloudflare Workers.
             </p>
-            <p className="text-xs leading-relaxed text-[#94A3B8]">
-              On Cloudflare Workers, configure{' '}
-              <code className="font-mono text-[#38BDF8]">ADMIN_PASSWORD</code> and{' '}
-              <code className="font-mono text-[#38BDF8]">ADMIN_SESSION_SECRET</code> (at least 16
-              characters; 32+ random bytes recommended) under Worker Settings → Variables and Secrets.
-            </p>
-            <div className="pt-2">
+            {state.missing.length > 0 && (
+              <div className="rounded-lg border border-[#F97316]/35 bg-[#090C12] p-3.5 text-xs">
+                <p className="font-semibold text-[#FDBA74]">Missing or invalid Worker Secrets:</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 font-mono text-[#E2E8F0]">
+                  {state.missing.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="rounded-lg border border-white/10 bg-[#090C12] p-3.5 text-xs leading-relaxed text-[#94A3B8]">
+              <p className="font-semibold text-[#E2E8F0]">How to configure in Cloudflare Dashboard:</p>
+              <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+                <li>Open <strong className="text-[#CBD5E1]">Workers &amp; Pages → playzilla-cloud</strong>.</li>
+                <li>Go to <strong className="text-[#CBD5E1]">Settings → Variables and Secrets → Add</strong>.</li>
+                <li>
+                  Add type <strong className="text-[#CBD5E1]">Secret</strong> (encrypted) for both{' '}
+                  <code className="font-mono text-[#38BDF8]">ADMIN_PASSWORD</code> and{' '}
+                  <code className="font-mono text-[#38BDF8]">ADMIN_SESSION_SECRET</code> (at least
+                  16 characters; 32+ random bytes recommended). Do not add a{' '}
+                  <code className="font-mono text-[#38BDF8]">VITE_</code> prefix.
+                </li>
+                <li>Click <strong className="text-[#CBD5E1]">Deploy / Save</strong>, then refresh this page.</li>
+              </ol>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setState({ phase: 'loading' });
+                  void checkStatus();
+                }}
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 text-sm font-semibold text-[#7DD3FC] hover:bg-[#38BDF8]/20 transition-colors cursor-pointer"
+              >
+                Check Again
+              </button>
               <a
                 href={buildPath({ page: 'home' })}
                 onClick={(e) => handleInternalLinkClick(e, { page: 'home' }, onNavigate)}
