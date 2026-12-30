@@ -1,4 +1,5 @@
-import { Mail, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, Mail, User } from 'lucide-react';
 import type { AppRoute } from '../types/game';
 import { buildPath, handleInternalLinkClick } from '../utils/routing';
 
@@ -122,7 +123,44 @@ export function AboutPage({ onNavigate }: InfoPageProps) {
   );
 }
 
+const CONTACT_EMAIL = 'vaghelavishnu0124@gmail.com';
+const GMAIL_COMPOSE_URL =
+  'https://mail.google.com/mail/?view=cm&fs=1&to=vaghelavishnu0124@gmail.com&su=PLAYZILLA%20Feedback';
+
 export function ContactPage() {
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        throw new Error('Clipboard API unavailable');
+      }
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopyFailed(false);
+      setCopied(true);
+      resetTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        resetTimerRef.current = null;
+      }, 2500);
+    } catch {
+      setCopied(false);
+      setCopyFailed(true);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
@@ -178,16 +216,16 @@ export function ContactPage() {
                 Direct Email
               </p>
               <a
-                href="mailto:vaghelavishnu0124@gmail.com"
+                href={`mailto:${CONTACT_EMAIL}`}
                 className="mt-1 inline-flex items-center gap-2 break-all text-sm font-medium text-[#38BDF8] hover:text-[#7DD3FC] transition-colors"
               >
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>vaghelavishnu0124@gmail.com</span>
+                <span>{CONTACT_EMAIL}</span>
               </a>
             </div>
           </div>
           <p className="mt-5 text-xs leading-relaxed text-[#94A3B8]">
-            Clicking the email address opens your default email app directly.
+            Use Open Gmail below if your browser does not have a default email app configured.
           </p>
         </div>
       </div>
@@ -200,7 +238,7 @@ export function ContactPage() {
           <div>
             <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Email Us Directly</h2>
             <p className="text-xs text-[#94A3B8]">
-              No account or form required — write directly from your email app.
+              Open Gmail in a new tab or copy the address into any email app.
             </p>
           </div>
         </div>
@@ -208,10 +246,10 @@ export function ContactPage() {
         <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-[#CBD5E1]">
           Send your message to{' '}
           <a
-            href="mailto:vaghelavishnu0124@gmail.com"
+            href={`mailto:${CONTACT_EMAIL}`}
             className="break-all font-medium text-[#38BDF8] underline underline-offset-2 hover:text-[#7DD3FC] transition-colors"
           >
-            vaghelavishnu0124@gmail.com
+            {CONTACT_EMAIL}
           </a>
           . To help us look into reports quickly, please include:
         </p>
@@ -224,15 +262,41 @@ export function ContactPage() {
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
-            href="mailto:vaghelavishnu0124@gmail.com?subject=PLAYZILLA%20Feedback"
+            href={GMAIL_COMPOSE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#22C55E] px-6 text-sm font-bold text-[#052E16] hover:bg-[#4ADE80] transition-colors"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
-            <span>Send Email</span>
+            <span>Open Gmail</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
-          <span className="break-all font-mono text-xs text-[#94A3B8]">
-            vaghelavishnu0124@gmail.com
-          </span>
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#090C12] px-5 text-sm font-semibold text-[#E2E8F0] hover:border-[#38BDF8] hover:text-[#38BDF8] transition-colors cursor-pointer"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-[#4ADE80]" aria-hidden="true" />
+            ) : (
+              <Copy className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{copied ? 'Email Copied' : 'Copy Email Address'}</span>
+          </button>
+        </div>
+
+        <div className="mt-3 min-h-[1.25rem]" aria-live="polite" role="status">
+          {copied && (
+            <p className="text-xs font-medium text-[#4ADE80]">
+              Copied {CONTACT_EMAIL} to your clipboard.
+            </p>
+          )}
+          {copyFailed && (
+            <p className="text-xs font-medium text-[#FDBA74]">
+              Unable to access clipboard automatically. Please copy manually:{' '}
+              <span className="font-mono text-[#F8FAFC]">{CONTACT_EMAIL}</span>
+            </p>
+          )}
         </div>
       </section>
     </div>
