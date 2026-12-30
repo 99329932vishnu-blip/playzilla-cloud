@@ -1,5 +1,5 @@
 import type { AppRoute, GameDefinition } from '../types/game';
-import { getGameGuide } from '../data/gameGuides';
+import type { GameGuideContent } from '../data/gameGuides';
 import { SITE_ORIGIN, SITE_URL, buildCanonicalUrl } from './routing';
 
 export { SITE_URL };
@@ -35,7 +35,11 @@ function toAbsoluteUrl(pathOrUrl: string | undefined): string {
   return `${SITE_ORIGIN}${pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
-export function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null): SeoMetadata {
+export function getRouteMeta(
+  route: AppRoute,
+  activeGame: GameDefinition | null,
+  guide?: GameGuideContent | null,
+): SeoMetadata {
   const canonical = buildCanonicalUrl(route);
 
   switch (route.page) {
@@ -67,7 +71,6 @@ export function getRouteMeta(route: AppRoute, activeGame: GameDefinition | null)
           imageAlt: DEFAULT_IMAGE_ALT,
         };
       }
-      const guide = getGameGuide(activeGame.slug);
       return {
         title: guide?.seoTitle ?? `${activeGame.title} – Play Free on PLAYZILLA`,
         description:
@@ -185,9 +188,9 @@ export function buildStructuredData(
   route: AppRoute,
   activeGame: GameDefinition | null,
   meta: SeoMetadata,
+  guide?: GameGuideContent | null,
 ): Record<string, unknown> {
   if (route.page === 'game' && activeGame) {
-    const guide = getGameGuide(activeGame.slug);
     const graph: Record<string, unknown>[] = [
       {
         '@type': 'VideoGame',
@@ -306,9 +309,14 @@ function setMetaTag(selector: string, attribute: 'name' | 'property', key: strin
   el.setAttribute('content', content);
 }
 
-export function syncDocumentSeo(route: AppRoute, activeGame: GameDefinition | null): void {
-  if (typeof document === 'undefined') return;
-  const meta = getRouteMeta(route, activeGame);
+let seoSyncToken = 0;
+
+function applyDocumentSeo(
+  route: AppRoute,
+  activeGame: GameDefinition | null,
+  guide?: GameGuideContent | null,
+): void {
+  const meta = getRouteMeta(route, activeGame, guide);
   document.title = meta.title;
   setMetaTag('meta[name="description"]', 'name', 'description', meta.description);
   setMetaTag('meta[name="robots"]', 'name', 'robots', meta.robots);
@@ -341,5 +349,26 @@ export function syncDocumentSeo(route: AppRoute, activeGame: GameDefinition | nu
     ldEl.type = 'application/ld+json';
     document.head.appendChild(ldEl);
   }
-  ldEl.textContent = JSON.stringify(buildStructuredData(route, activeGame, meta));
+  ldEl.textContent = JSON.stringify(buildStructuredData(route, activeGame, meta, guide));
+}
+
+export function syncDocumentSeo(route: AppRoute, activeGame: GameDefinition | null): void {
+  if (typeof document === 'undefined') return;
+  const token = ++seoSyncToken;
+  applyDocumentSeo(route, activeGame, null);
+
+  if (route.page === 'game' && activeGame) {
+    const slug = activeGame.slug;
+    void import('../data/gameGuides')
+      .then((mod) => {
+        if (token !== seoSyncToken) return;
+        const guide = mod.getGameGuide(slug);
+        if (guide) {
+          applyDocumentSeo(route, activeGame, guide);
+        }
+      })
+      .catch(() => {
+        // Keep base game SEO metadata already applied if guide chunk fails to load.
+      });
+  }
 }

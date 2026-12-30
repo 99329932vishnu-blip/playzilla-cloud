@@ -1,9 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import GamePlayerShell from './components/GamePlayerShell';
 import HomePage from './pages/HomePage';
-import GamesCatalogPage from './pages/GamesCatalogPage';
 import { DEFAULT_GAMES } from './data/defaultGames';
 import type { AppRoute, GameDefinition } from './types/game';
 import {
@@ -22,6 +20,8 @@ import {
 import { buildPath, parseCurrentLocation } from './utils/routing';
 import { syncDocumentSeo } from './utils/seo';
 
+const GamePlayerShell = lazy(() => import('./components/GamePlayerShell'));
+const GamesCatalogPage = lazy(() => import('./pages/GamesCatalogPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const AdminAuthGate = lazy(() => import('./components/AdminAuthGate'));
 const AboutPage = lazy(() =>
@@ -54,6 +54,18 @@ function RouteLoadingFallback() {
     <div className="flex min-h-[320px] flex-col items-center justify-center px-4 py-16 text-center">
       <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#38BDF8] border-t-transparent" />
       <p className="mt-3 text-sm text-[#94A3B8]">Loading page...</p>
+    </div>
+  );
+}
+
+function GamePlayerLoadingFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="h-4 w-40 rounded bg-white/5" aria-hidden="true" />
+      <div className="mt-5 flex min-h-[420px] aspect-[16/10] sm:aspect-[16/9] w-full flex-col items-center justify-center rounded-xl border border-white/10 bg-[#0D121D] px-4 text-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#22C55E] border-t-transparent" />
+        <p className="mt-3 text-sm text-[#94A3B8]">Loading game...</p>
+      </div>
     </div>
   );
 }
@@ -203,31 +215,35 @@ export default function App() {
         )}
 
         {route.page === 'games' && (
-          <GamesCatalogPage
-            games={visibleGames}
-            initialCategory={route.category || 'All'}
-            initialQuery={route.query || ''}
-            highScores={highScores}
-            favorites={favorites}
-            onNavigate={navigate}
-            onToggleFavorite={handleToggleFavorite}
-          />
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <GamesCatalogPage
+              games={visibleGames}
+              initialCategory={route.category || 'All'}
+              initialQuery={route.query || ''}
+              highScores={highScores}
+              favorites={favorites}
+              onNavigate={navigate}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          </Suspense>
         )}
 
         {route.page === 'game' && activeGame && (
-          <GamePlayerShell
-            game={activeGame}
-            relatedGames={relatedGames}
-            bestScore={highScores[activeGame.id] ?? 0}
-            isFavorite={favorites.includes(activeGame.id)}
-            muted={muted}
-            highScores={highScores}
-            favorites={favorites}
-            onNavigate={navigate}
-            onToggleFavorite={handleToggleFavorite}
-            onToggleMuted={handleToggleMuted}
-            onScoreSubmit={handleScoreSubmit}
-          />
+          <Suspense fallback={<GamePlayerLoadingFallback />}>
+            <GamePlayerShell
+              game={activeGame}
+              relatedGames={relatedGames}
+              bestScore={highScores[activeGame.id] ?? 0}
+              isFavorite={favorites.includes(activeGame.id)}
+              muted={muted}
+              highScores={highScores}
+              favorites={favorites}
+              onNavigate={navigate}
+              onToggleFavorite={handleToggleFavorite}
+              onToggleMuted={handleToggleMuted}
+              onScoreSubmit={handleScoreSubmit}
+            />
+          </Suspense>
         )}
 
         {route.page === 'game' && !activeGame && (
