@@ -343,7 +343,7 @@ export function PrivacyPage({ onNavigate }: InfoPageProps) {
             </li>
           </ul>
           <p className="pt-2 text-[#94A3B8]">
-            The on-site contact form is not currently connected to a backend or email delivery service, so it does not transmit or save submitted messages. Inquiries sent via the clickable email address are handled directly by your email provider.
+            PLAYZILLA does not use an on-site contact form that submits or stores messages on a server. Inquiries sent via the Contact page&apos;s Open Gmail link, Copy Email Address button, or clickable email address are handled directly by your email provider.
           </p>
           <p className="pt-1 text-[#94A3B8]">
             This data stays on your device and is not transmitted to PLAYZILLA servers or sold to third parties.

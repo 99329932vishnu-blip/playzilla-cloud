@@ -53,10 +53,10 @@ export default function HomePage({
     [games],
   );
 
-  const newGames = useMemo(
-    () => games.filter((g) => g.isNew).slice(0, 6),
-    [games],
-  );
+  const newGames = useMemo(() => {
+    const shownIds = new Set(popularGames.map((g) => g.id));
+    return games.filter((g) => !shownIds.has(g.id)).slice(0, 6);
+  }, [games, popularGames]);
 
   return (
     <div className="pb-6">
@@ -256,41 +256,47 @@ export default function HomePage({
             </div>
           </section>
 
-          {/* New Games */}
-          <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
-                  New Games
-                </h2>
-                <p className="mt-1 text-sm text-[#94A3B8]">
-                  Latest releases across 3D, Racing, Puzzle, and Arcade.
-                </p>
+          {/* More Games (New & Additional Releases — deduplicated from Popular) */}
+          {newGames.length > 0 && (
+            <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
+                    New &amp; Featured Additions
+                  </h2>
+                  <p className="mt-1 text-sm text-[#94A3B8]">
+                    More playable titles across Puzzle and Arcade with no repeats.
+                  </p>
+                </div>
+                <a
+                  href="/games/"
+                  onClick={(e) =>
+                    handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
+                  }
+                  className="text-sm font-semibold text-[#4ADE80] hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
+                >
+                  Explore Catalog →
+                </a>
               </div>
-              <a
-                href="/games/"
-                onClick={(e) =>
-                  handleInternalLinkClick(e, { page: 'games', category: 'All' }, onNavigate)
-                }
-                className="text-sm font-semibold text-[#4ADE80] hover:text-[#86EFAC] transition-colors whitespace-nowrap shrink-0"
-              >
-                Explore Catalog →
-              </a>
-            </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {newGames.map((game) => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  bestScore={highScores[game.id] ?? 0}
-                  isFavorite={favorites.includes(game.id)}
-                  onPlay={(slug) => onNavigate({ page: 'game', slug })}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              ))}
-            </div>
-          </section>
+              <div
+                className={`mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 ${
+                  newGames.length === 3 ? 'lg:grid-cols-3' : newGames.length >= 4 ? 'lg:grid-cols-4' : ''
+                }`}
+              >
+                {newGames.map((game) => (
+                  <GameCard
+                    key={game.id}
+                    game={game}
+                    bestScore={highScores[game.id] ?? 0}
+                    isFavorite={favorites.includes(game.id)}
+                    onPlay={(slug) => onNavigate({ page: 'game', slug })}
+                    onToggleFavorite={onToggleFavorite}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Platform Value Strip */}
           <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
@@ -321,6 +327,56 @@ export default function HomePage({
                 <p className="text-sm leading-relaxed text-[#94A3B8]">
                   Play seamlessly with keyboard shortcuts, mouse dragging, swipe gestures, or touch controls.
                 </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Practical Browser Gaming Guide */}
+          <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
+            <div className="border-t border-white/10 pt-12">
+              <h2 className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
+                How PLAYZILLA Browser Games Work
+              </h2>
+              <p className="mt-2 max-w-[74ch] text-sm leading-relaxed text-[#94A3B8]">
+                Every built-in game runs directly inside your web browser using standard web technologies—no installers, plugins, or accounts required.
+              </p>
+
+              <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+                  <h3 className="font-display text-base font-bold text-[#F8FAFC]">
+                    On-Demand Engines
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
+                    3D titles (<span className="text-[#E2E8F0]">Neon Drift 3D</span> and{' '}
+                    <span className="text-[#E2E8F0]">Turbo Apex</span>) use Three.js WebGL with
+                    procedural textures. Arcade and puzzle titles use lightweight HTML5 2D Canvas or
+                    DOM grids, and each game downloads only when you open it.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+                  <h3 className="font-display text-base font-bold text-[#F8FAFC]">
+                    Controls &amp; Mobile Play
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
+                    Desktop players can use arrow keys, WASD, Space, or mouse controls alongside
+                    Fullscreen and Mute buttons. On phones and tablets, games adapt with swipe
+                    steering, on-screen buttons, tap zones, or touch dragging.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#10151F] p-5">
+                  <h3 className="font-display text-base font-bold text-[#F8FAFC]">
+                    Performance &amp; Saved Scores
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]">
+                    If a 3D game feels slow on an older device, switch its graphics preset to{' '}
+                    <span className="font-mono text-xs text-[#38BDF8]">LOW</span> or close extra
+                    tabs. Personal best scores, favorites, and audio settings stay in your
+                    browser&apos;s <code className="font-mono text-xs text-[#38BDF8]">localStorage</code>{' '}
+                    and reset if you clear site data.
+                  </p>
+                </div>
               </div>
             </div>
           </section>

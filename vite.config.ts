@@ -442,7 +442,7 @@ export default defineConfig(() => {
             );
             html = replaceTag(
               html,
-              /<div id="root"><\/div>/,
+              /<div id="root"><\/div>(?:\s*<noscript>[\s\S]*?<\/noscript>)?/,
               `<div id="root"></div><noscript><h1>${escapeAttr(route.heading)}</h1><p>${escapeAttr(route.summary)}</p><p><a href="/">Home</a> · <a href="/games/">All Games</a> · <a href="/about/">About</a> · <a href="/privacy/">Privacy Policy</a></p></noscript>`,
             );
 

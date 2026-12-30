@@ -70,7 +70,7 @@ SOFTWARE.
 
 ## Three.js (`three` 0.188.0)
 
-- **Used by:** `src/games/neon-drift-3d/` (including `three/addons/environments/RoomEnvironment.js`, whose header notes its lighting setup is based on `EnvironmentScene.ts` from Google's `model-viewer` project).
+- **Used by:** `src/games/neon-drift-3d/` and `src/games/turbo-apex/` (both import `three/addons/environments/RoomEnvironment.js`, whose header notes its lighting setup is based on `EnvironmentScene.ts` from Google's `model-viewer` project), plus `src/games/shared/graphics.ts` (Three.js postprocessing passes).
 - **Source:** `node_modules/three/LICENSE`
 - **Website:** https://threejs.org/
 - **License:** MIT License
