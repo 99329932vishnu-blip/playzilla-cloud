@@ -1,5 +1,5 @@
 /**
- * Cloudflare Workers entry point for PLAYZILLA (`playzilla-cloud`).
+ * Cloudflare Workers entry point for PLAYZILLA (`playzilla-games`).
  *
  * Serves static Vite assets via `env.ASSETS` and handles edge-verified admin
  * authentication at `/api/admin/*` plus security headers on `/admin`.

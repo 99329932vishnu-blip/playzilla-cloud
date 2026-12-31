@@ -268,7 +268,7 @@ export default function AdminAuthGate({ onNavigate, children }: AdminAuthGatePro
             <div className="rounded-lg border border-white/10 bg-[#090C12] p-3.5 text-xs leading-relaxed text-[#94A3B8]">
               <p className="font-semibold text-[#E2E8F0]">How to configure in Cloudflare Dashboard:</p>
               <ol className="mt-1.5 list-decimal space-y-1 pl-5">
-                <li>Open <strong className="text-[#CBD5E1]">Workers &amp; Pages → playzilla-cloud</strong>.</li>
+                <li>Open <strong className="text-[#CBD5E1]">Workers &amp; Pages → playzilla-games</strong>.</li>
                 <li>Go to <strong className="text-[#CBD5E1]">Settings → Variables and Secrets → Add</strong>.</li>
                 <li>
                   Add type <strong className="text-[#CBD5E1]">Secret</strong> (encrypted) for both{' '}

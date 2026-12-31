@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import { GAME_CATEGORIES, type AppRoute, type GameCategory } from '../types/game';
 
-export const SITE_ORIGIN = 'https://playzilla-cloud.vaghelavishnu0124.workers.dev';
+export const SITE_ORIGIN = 'https://playzilla-games.vaghelavishnu0124.workers.dev';
 export const SITE_URL = `${SITE_ORIGIN}/`;
 
 export function parseRouteFromPath(pathname: string, search = ''): AppRoute {

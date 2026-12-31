@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://playzilla-cloud.vaghelavishnu0124.workers.dev/sitemap.xml
+Sitemap: https://playzilla-games.vaghelavishnu0124.workers.dev/sitemap.xml

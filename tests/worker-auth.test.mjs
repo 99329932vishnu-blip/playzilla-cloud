@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import worker from '../worker.ts';
 
-const origin = 'https://playzilla-cloud.vaghelavishnu0124.workers.dev';
+const origin = 'https://playzilla-games.vaghelavishnu0124.workers.dev';
 const testPassword = 'Test-Admin-Pass-Only-For-Tests!2026';
 const testSecret = 'test-session-secret-at-least-32-chars-long-9988';
 const rotatedSecret = 'rotated-session-secret-at-least-32-chars-long-1122';

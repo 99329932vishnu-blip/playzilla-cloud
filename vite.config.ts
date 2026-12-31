@@ -43,7 +43,7 @@ export default defineConfig(() => {
             return;
           }
           const baseHtml = fs.readFileSync(templatePath, 'utf-8');
-          const origin = 'https://playzilla-cloud.vaghelavishnu0124.workers.dev';
+          const origin = 'https://playzilla-games.vaghelavishnu0124.workers.dev';
           const defaultImage = `${origin}/src/assets/images/hero_neon_drift_1798544195146.jpg`;
           const defaultAlt =
             'Neon Drift 3D futuristic hover-runner racing along an elevated highway on PLAYZILLA';
